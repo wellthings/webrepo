@@ -4,7 +4,12 @@
   var KEY = 'ig_cart', CLIENT = 'ig_client', LOC = 'ig_loc';
   var MODE_LABEL = { new: 'New', repair: 'Repairing', full_interior: 'Full interior' };
 
-  function read(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
+  function read(key) {
+    try {
+      var raw = (key === CLIENT) ? sessionStorage.getItem(key) : localStorage.getItem(key);
+      return JSON.parse(raw);
+    } catch (e) { return null; }
+  }
   function items() { return read(KEY) || []; }
   var syncTimer = null;
   // signed-in clients: mirror the cart on the server (debounced) so it is always current there
@@ -232,7 +237,8 @@
         .then(function (d) {
           clearInterval(timer);
           if (saved.address !== addr) localStorage.setItem(LOC, JSON.stringify({ address: addr, source: 'manual', ts: Date.now() }));
-          localStorage.setItem(CLIENT, JSON.stringify({ id: d.client.id, token: d.token, name: d.client.name, phone: d.client.phone, location_name: addr }));
+          try { localStorage.removeItem(CLIENT); } catch (e) {}
+          sessionStorage.setItem(CLIENT, JSON.stringify({ id: d.client.id, token: d.token, name: d.client.name, phone: d.client.phone, location_name: addr }));
           document.dispatchEvent(new CustomEvent('ig:client-changed'));
           var who = body.querySelector('.cart-who');
           if (who) who.textContent = d.client.name + ' · +91 ' + d.client.phone;
@@ -266,7 +272,12 @@
         step = 'done'; render();
       }).catch(function (err) {
         go.disabled = false;
-        if (err.status === 401) { localStorage.removeItem(CLIENT); goTo('signup'); return; }
+        if (err.status === 401) {
+          try { sessionStorage.removeItem(CLIENT); } catch (e) {}
+          try { localStorage.removeItem(CLIENT); } catch (e) {}
+          goTo('signup');
+          return;
+        }
         msg.textContent = err.message;
       });
     });
@@ -276,6 +287,7 @@
     payuGo.type = 'button';
     payuGo.style.width = '100%';
     payuGo.addEventListener('click', function () {
+      msg.textContent = '';
       if (window.InteragoodPayU) {
         window.InteragoodPayU.initiatePayment({
           amount: 99,
@@ -283,7 +295,10 @@
           firstName: c.name || 'Client',
           email: 'client@interagood.in',
           phone: c.phone || '9999999999',
-          onSuccess: function () { go.click(); }
+          onSuccess: function () { go.click(); },
+          onFailure: function (failRes) {
+            msg.textContent = (failRes && failRes.message) || 'Online payment unavailable right now. Click Proceed for a free site visit.';
+          }
         });
       } else {
         go.click();

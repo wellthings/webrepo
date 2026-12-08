@@ -7,10 +7,20 @@
   var LOC_KEY = 'ig_loc';
 
   function readJson(k) {
-    try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; }
+    try {
+      var raw = (k === CLIENT_KEY) ? sessionStorage.getItem(k) : localStorage.getItem(k);
+      return JSON.parse(raw);
+    } catch (e) { return null; }
   }
   function saveJson(k, v) {
-    try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
+    try {
+      if (k === CLIENT_KEY) {
+        localStorage.removeItem(k);
+        sessionStorage.setItem(k, JSON.stringify(v));
+      } else {
+        localStorage.setItem(k, JSON.stringify(v));
+      }
+    } catch (e) {}
   }
 
   function updateHeaderClientAction() {
@@ -186,12 +196,9 @@
     });
 
     function renderSessionState() {
+      try { localStorage.removeItem(CLIENT_KEY); } catch (e) {}
       var c = readJson(CLIENT_KEY);
       var hasSession = !!(c && c.token);
-      if (hasSession && !/client-dashboard\.html/i.test(location.pathname)) {
-        location.replace('client-dashboard.html');
-        return;
-      }
       if (signedCard) signedCard.hidden = !hasSession;
       if (formsCard) formsCard.hidden = hasSession;
       if (hasSession) {
@@ -208,6 +215,7 @@
 
     if (logoutBtn) {
       logoutBtn.addEventListener('click', function () {
+        try { sessionStorage.removeItem(CLIENT_KEY); } catch (e) {}
         try { localStorage.removeItem(CLIENT_KEY); } catch (e) {}
         renderSessionState();
       });

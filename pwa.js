@@ -235,8 +235,13 @@
 
   // 5. Site-wide Maintenance Banner
   function renderMaintenanceBanner() {
+    var existing = document.getElementById('ig-maintenance-banner');
     var m = window.SITE && window.SITE.maintenance;
-    if (!m || !m.enabled || document.getElementById('ig-maintenance-banner') || !document.body) return;
+    if (!m || !m.enabled) {
+      if (existing) existing.remove();
+      return;
+    }
+    if (existing || !document.body) return;
 
     var bar = document.createElement('div');
     bar.id = 'ig-maintenance-banner';

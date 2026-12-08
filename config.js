@@ -21,13 +21,13 @@ window.SITE = {
   appUrl: 'download.html',
   hours: 'Monday to Saturday, 9:00 AM - 6:00 PM (IST)',
   responseTime: 'within 24 to 48 hours',
-  // PayU Hosted Checkout (set payuTestMode: false when switching back to real PayU payments)
+  // PayU Hosted Checkout (real PayU payments enabled)
   payuHostedCheckout: true,
-  payuTestMode: true,
+  payuTestMode: false,
   // Site-wide maintenance banner toggle
   maintenance: {
-    enabled: true,
-    badge: 'Under Maintenance',
-    message: 'Website par abhi maintenance aur upgrade ka kaam chal raha hai. Kuch services temporarily update ho rahi hain — asuvidha ke liye khed hai.'
+    enabled: false,
+    badge: '',
+    message: ''
   },
 };

@@ -5,12 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Services | Interagood</title>
   <script>
-    try {
-      var _igc = JSON.parse(localStorage.getItem('ig_client'));
-      location.replace(_igc && _igc.token ? 'client-dashboard.html' : 'index.html#services');
-    } catch (e) {
-      location.replace('index.html#services');
-    }
+    try { localStorage.removeItem('ig_client'); } catch (e) {}
+    location.replace('index.html#services');
   </script>
 </head>
 <body></body>

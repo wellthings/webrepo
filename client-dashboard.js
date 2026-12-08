@@ -20,10 +20,20 @@
   var TAB_TITLES = { home: 'Home', orders: 'Orders', cart: 'Cart', profile: 'Profile', agreement: 'E-Agreement' };
 
   function readJson(k) {
-    try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; }
+    try {
+      var raw = (k === CLIENT_KEY) ? sessionStorage.getItem(k) : localStorage.getItem(k);
+      return JSON.parse(raw);
+    } catch (e) { return null; }
   }
   function saveJson(k, v) {
-    try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
+    try {
+      if (k === CLIENT_KEY) {
+        localStorage.removeItem(k);
+        sessionStorage.setItem(k, JSON.stringify(v));
+      } else {
+        localStorage.setItem(k, JSON.stringify(v));
+      }
+    } catch (e) {}
   }
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -45,6 +55,7 @@
         d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
   }
 
+  try { localStorage.removeItem(CLIENT_KEY); } catch (e) {}
   var clientSess = readJson(CLIENT_KEY);
   if (!clientSess || !clientSess.token) {
     location.replace('index.html#client-signup');
@@ -79,6 +90,7 @@
     options.headers = Object.assign({ Authorization: 'Bearer ' + clientSess.token }, options.headers || {});
     return fetch(API + path, options).then(function (r) {
       if (r.status === 401) {
+        try { sessionStorage.removeItem(CLIENT_KEY); } catch (e) {}
         try { localStorage.removeItem(CLIENT_KEY); } catch (e) {}
         location.replace('index.html#client-signup');
         throw new Error('Session expired');
@@ -106,6 +118,7 @@
   }
 
   function logout() {
+    try { sessionStorage.removeItem(CLIENT_KEY); } catch (e) {}
     try { localStorage.removeItem(CLIENT_KEY); } catch (e) {}
     location.replace('index.html');
   }

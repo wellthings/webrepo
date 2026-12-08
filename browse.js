@@ -582,7 +582,8 @@
       '<div><strong style="color:#0b1f3a;font-size:0.94rem;">' + esc(creator.business_name || 'Verified Supplier') + '</strong>' +
       '<div style="font-size:0.78rem;color:#64748b;">' + (creator.username ? '@' + esc(creator.username) + ' · ' : '') + esc(masked) + '</div></div>' +
       '<span style="color:#15803d;font-size:0.78rem;font-weight:800;">✓ Verified</span></div>' +
-      '<button type="button" class="add-btn" id="mkt-prod-payu">Order Sample / Book via PayU</button>';
+      '<button type="button" class="add-btn" id="mkt-prod-payu">Order Sample / Book via PayU</button>' +
+      '<p id="mkt-prod-payu-msg" style="margin:6px 0 0;font-size:0.82rem;font-weight:700;color:#dc2626;" hidden></p>';
     modal.appendChild(body);
 
     var bar = el('div', 'mkt-bottom-bar');
@@ -601,8 +602,10 @@
     document.body.style.overflow = 'hidden';
 
     var payuBtn = modal.querySelector('#mkt-prod-payu');
+    var payuMsg = modal.querySelector('#mkt-prod-payu-msg');
     if (payuBtn) {
       payuBtn.addEventListener('click', function () {
+        if (payuMsg) { payuMsg.hidden = true; payuMsg.textContent = ''; }
         if (window.InteragoodPayU) {
           window.InteragoodPayU.initiatePayment({
             amount: Number(p.rate_per_unit || 500),
@@ -610,7 +613,13 @@
             firstName: 'Client',
             email: 'client@interagood.in',
             phone: '9999999999',
-            onSuccess: function () { closeMktModal(); }
+            onSuccess: function () { closeMktModal(); },
+            onFailure: function (failRes) {
+              if (payuMsg) {
+                payuMsg.textContent = (failRes && failRes.message) || 'Please use Call or Chat below to order this item directly.';
+                payuMsg.hidden = false;
+              }
+            }
           });
         }
       });
