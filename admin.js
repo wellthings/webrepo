@@ -1281,7 +1281,7 @@
 
     var right = el('div', 'ad-right');
     var tagCls = st === 'rejected' ? 'st-cancelled' : (rec.meet_url ? 'st-contacted' : 'st-new');
-    var tagTxt = st === 'rejected' ? 'Rejected' : (rec.meet_url ? 'Link Sent' : 'Request');
+    var tagTxt = st === 'rejected' ? 'Rejected' : (rec.meet_url ? 'KYC Started' : 'Request');
     right.appendChild(el('span', 'ad-tag ' + tagCls, tagTxt));
 
     var extBtn = el('button', 'ad-u-btn', isExpanded ? 'Less Details' : 'Extend Details');
@@ -1362,60 +1362,42 @@
       card.appendChild(rejNote);
     }
 
-    // Actions: Share Call Link + Approve / Reject
+    // Actions: Start KYC (1-click permanent Meet + notify Partner) + Approve / Reject
     var actions = el('div', 'ad-kyc-actions');
+    var decRow = el('div', 'ad-kyc-decision-row');
 
     if (st !== 'rejected') {
       var defaultMeet = (window.IGKycStore && window.IGKycStore.DEFAULT_MEET_URL) || 'https://meet.google.com/uzz-dngy-zbp';
       var activeMeet = rec.meet_url || defaultMeet;
+      var codeMatch = activeMeet.match(/meet\.google\.com\/([a-z0-9-]+)/i);
 
-      var shareRow = el('div', 'ad-kyc-share-row');
-      var linkInput = document.createElement('input');
-      linkInput.type = 'url';
-      linkInput.className = 'ad-kyc-share-input';
-      linkInput.placeholder = 'KYC video call link...';
-      linkInput.value = activeMeet;
+      var startBtn = el('a', 'ad-btn-meet', rec.meet_url ? 'Rejoin KYC' : 'Start KYC');
+      startBtn.href = activeMeet;
+      startBtn.target = '_blank';
+      startBtn.rel = 'noopener noreferrer';
+      startBtn.style.flex = '1';
+      startBtn.style.minWidth = '140px';
+      startBtn.style.minHeight = '42px';
+      startBtn.style.justifyContent = 'center';
 
-      var shareBtn = el('button', 'ad-btn-share', rec.meet_url ? 'Update Link' : 'Share Link');
-      shareBtn.type = 'button';
-
-      var openMeetA = el('a', 'ad-link-chip', 'Open Meet');
-      openMeetA.href = activeMeet;
-      openMeetA.target = '_blank';
-      openMeetA.rel = 'noopener noreferrer';
-
-      shareRow.appendChild(linkInput);
-      shareRow.appendChild(shareBtn);
-      shareRow.appendChild(openMeetA);
-
-      shareBtn.addEventListener('click', function () {
-        var rawUrl = (linkInput.value || '').trim();
-        if (!/^https?:\/\/\S+/i.test(rawUrl)) {
-          say('Pehle call link paste karein (e.g. https://meet.google.com/...).', true);
-          linkInput.focus();
-          return;
-        }
-        shareBtn.disabled = true;
-        shareBtn.textContent = 'Sending...';
-        var codeMatch = rawUrl.match(/meet\.google\.com\/([a-z0-9-]+)/i);
+      startBtn.addEventListener('click', function () {
+        startBtn.textContent = 'Opening Meet...';
         window.IGKycStore.attachMeetLink(rec.id, {
-          meet_url: rawUrl,
-          meet_code: codeMatch ? codeMatch[1] : '',
+          meet_url: activeMeet,
+          meet_code: codeMatch ? codeMatch[1] : 'uzz-dngy-zbp',
           created_by: 'Admin'
         }, token).then(function () {
-          say('Video call link user ko bhej diya gaya hai!');
+          say('KYC video call started! Partner ko Join for KYC button mil gaya hai.');
           load('verification');
         }).catch(function (err) {
-          shareBtn.disabled = false;
-          shareBtn.textContent = rec.meet_url ? 'Update Link' : 'Share Link';
-          say((err && err.message) || 'Could not send link.', true);
+          startBtn.textContent = rec.meet_url ? 'Rejoin KYC' : 'Start KYC';
+          say((err && err.message) || 'Could not notify partner.', true);
         });
       });
 
-      actions.appendChild(shareRow);
+      decRow.appendChild(startBtn);
     }
 
-    var decRow = el('div', 'ad-kyc-decision-row');
     var appBtn = el('button', 'ad-btn-approve', 'Approve');
     appBtn.type = 'button';
 

@@ -807,7 +807,7 @@
       box.className = 'kyc-status-card ' + st;
       if (pill) {
         pill.className = 'kyc-status-pill ' + st;
-        pill.textContent = st === 'approved' ? 'Approved' : st === 'rejected' ? 'Rejected' : (rec.meet_url ? 'Video Call Ready' : 'Pending Verification');
+        pill.textContent = st === 'approved' ? 'Approved' : st === 'rejected' ? 'Rejected' : (rec.meet_url ? 'KYC Started' : 'Pending Verification');
       }
 
       if (st === 'approved') {
@@ -821,16 +821,18 @@
         if (contBtn) contBtn.hidden = true;
         if (reqBtn) { reqBtn.hidden = false; reqBtn.textContent = 'Re-submit Request Call Back'; }
       } else {
-        var defaultMeet = (window.IGKycStore && window.IGKycStore.DEFAULT_MEET_URL) || 'https://meet.google.com/uzz-dngy-zbp';
-        var activeMeetUrl = rec.meet_url || defaultMeet;
         if (txt) {
           txt.textContent = rec.meet_url
-            ? 'Admin ne KYC ke liye Google Meet video call link share kar diya hai. Neeche Join Video Call button par click karein.'
-            : 'Aapki details, Aadhaar aur selfie Admin Verification queue (#' + (rec.queue_no || '-') + ') me bhej di gayi hai. Admin call aane par neeche permanent Google Meet link se video call join karein.';
+            ? 'Admin ne KYC video call start kar di hai! Neeche Join for KYC button par click karke Google Meet join karein.'
+            : 'Aapki details, Aadhaar aur selfie Admin Verification queue (#' + (rec.queue_no || '-') + ') me bhej di gayi hai. Admin ke Start KYC karte hi yahan Join for KYC button aa jaayega.';
         }
         if (meetBox && meetJoin) {
-          meetJoin.href = activeMeetUrl;
-          meetBox.hidden = false;
+          if (rec.meet_url) {
+            meetJoin.href = rec.meet_url;
+            meetBox.hidden = false;
+          } else {
+            meetBox.hidden = true;
+          }
         }
         if (contBtn) contBtn.hidden = true;
         if (reqBtn) { reqBtn.hidden = false; reqBtn.textContent = 'Update & Re-send Request Call Back'; }
@@ -1068,6 +1070,12 @@
             syncUserKycRecord();
           }
         });
+        setInterval(function () {
+          var stepKyc = $('step-kyc');
+          if (stepKyc && !stepKyc.hidden && document.visibilityState === 'visible') {
+            syncUserKycRecord();
+          }
+        }, 4000);
       }
     }
 

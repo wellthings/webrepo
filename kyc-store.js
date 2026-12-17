@@ -247,6 +247,8 @@
         queue_no: (existing && existing.queue_no) || nextQueueNo(),
         status: 'pending',
         rejection_reason: '',
+        meet_url: '',
+        meet_code: '',
         requested_at: now,
         updated_at: now,
         reviewed_at: null
