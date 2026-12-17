@@ -161,6 +161,14 @@
     .ad-img-panel { background: #fff; border-radius: 14px; max-width: min(760px, 96vw); max-height: 90vh; overflow: hidden; display: flex; flex-direction: column; }
     .ad-img-bar { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid var(--line); }
     .ad-img-panel img { max-width: 100%; max-height: 76vh; object-fit: contain; background: #0f172a; }
+    .ad-kyc-details { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }
+    .ad-kyc-details[hidden] { display: none; }
+    .ad-kyc-share-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; border: 1px solid #bfdbfe; background: #f0f7ff; }
+    .ad-kyc-share-input { flex: 1; min-width: 210px; padding: 8px 10px; border: 1.5px solid #93c5fd; border-radius: 8px; background: #fff; font: inherit; font-size: 0.85rem; color: var(--navy); }
+    .ad-btn-share { min-height: 38px; padding: 7px 14px; border: 0; border-radius: 9px; background: #1a73e8; color: #fff; font: inherit; font-size: 0.84rem; font-weight: 700; cursor: pointer; }
+    .ad-btn-share:hover:not(:disabled) { background: #1557b0; }
+    .ad-btn-share:disabled { opacity: 0.6; cursor: not-allowed; }
+    .ad-link-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 8px; background: #dcfce7; color: #166534; font-size: 0.78rem; font-weight: 700; text-decoration: none; }
 
     body.ad.drawer-collapsed .ad-drawer { display: none; }
 
@@ -353,6 +361,6 @@
   <script src="config.js?v=20261207a"></script>
   <script src="kyc-store.js?v=20261217a"></script>
   <script src="pwa.js?v=20261207a"></script>
-  <script src="admin.js?v=20261217kyc-direct-meet"></script>
+  <script src="admin.js?v=20261217kyc-simple"></script>
 </body>
 </html>

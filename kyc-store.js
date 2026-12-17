@@ -6,6 +6,7 @@
   var LS_KEY = 'ig_kyc_verifications_v1';
   var SEQ_KEY = 'ig_kyc_seq_v1';
   var BC_NAME = 'ig_kyc_sync_channel';
+  var DEFAULT_MEET_URL = 'https://meet.google.com/uzz-dngy-zbp';
 
   var dbPromise = null;
   var channel = null;
@@ -399,6 +400,7 @@
   }
 
   window.IGKycStore = {
+    DEFAULT_MEET_URL: DEFAULT_MEET_URL,
     compressImage: compressImage,
     submitRequest: submitRequest,
     getByUser: getByUser,

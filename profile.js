@@ -821,18 +821,16 @@
         if (contBtn) contBtn.hidden = true;
         if (reqBtn) { reqBtn.hidden = false; reqBtn.textContent = 'Re-submit Request Call Back'; }
       } else {
+        var defaultMeet = (window.IGKycStore && window.IGKycStore.DEFAULT_MEET_URL) || 'https://meet.google.com/uzz-dngy-zbp';
+        var activeMeetUrl = rec.meet_url || defaultMeet;
         if (txt) {
           txt.textContent = rec.meet_url
-            ? 'Admin ne KYC ke liye Google Meet video call start kar di hai. Neeche Join Video Call button par click karein.'
-            : 'Aapki details, Aadhaar aur selfie Admin Verification queue (# ' + (rec.queue_no || '-') + ') me bhej di gayi hai. Google Meet video call ka wait karein.';
+            ? 'Admin ne KYC ke liye Google Meet video call link share kar diya hai. Neeche Join Video Call button par click karein.'
+            : 'Aapki details, Aadhaar aur selfie Admin Verification queue (#' + (rec.queue_no || '-') + ') me bhej di gayi hai. Admin call aane par neeche permanent Google Meet link se video call join karein.';
         }
         if (meetBox && meetJoin) {
-          if (rec.meet_url) {
-            meetJoin.href = rec.meet_url;
-            meetBox.hidden = false;
-          } else {
-            meetBox.hidden = true;
-          }
+          meetJoin.href = activeMeetUrl;
+          meetBox.hidden = false;
         }
         if (contBtn) contBtn.hidden = true;
         if (reqBtn) { reqBtn.hidden = false; reqBtn.textContent = 'Update & Re-send Request Call Back'; }
