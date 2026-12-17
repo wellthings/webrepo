@@ -318,7 +318,13 @@
             setTimeout(function () { document.dispatchEvent(new CustomEvent('ig:account', { detail: { role: saved.role || 'partner' } })); }, 30);
           }
         } else if (sp.business_name) {
-          setTimeout(function () { document.dispatchEvent(new CustomEvent('ig:show-onboarding-card', { detail: { card: sp } })); }, 30);
+          var kycP = window.IGKycStore
+            ? window.IGKycStore.getByUser(saved.uuid, saved.phone || sp.phone, saved.accessToken)
+            : Promise.resolve(null);
+          kycP.then(function (rec) {
+            var evName = (rec && rec.status === 'approved') ? 'ig:show-onboarding-card' : 'ig:show-kyc';
+            setTimeout(function () { document.dispatchEvent(new CustomEvent(evName, { detail: { card: sp } })); }, 30);
+          });
         } else {
           $('step-business').hidden = false;
           setTimeout(function () { document.dispatchEvent(new CustomEvent('ig:account', { detail: { role: saved.role || 'partner' } })); }, 30);

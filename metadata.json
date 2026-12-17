@@ -1,6 +1,6 @@
 {
   "name": "Interagood",
   "description": "Custom interior planning, verified home-service partners, and supplier catalog by Wellthings.",
-  "requestFramePermissions": ["geolocation"],
+  "requestFramePermissions": ["geolocation", "camera"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

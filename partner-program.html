@@ -13,7 +13,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Interagood">
   <link rel="stylesheet" href="style.css?v=20261106-g">
-  <link rel="stylesheet" href="partner.css?v=20261217a">
+  <link rel="stylesheet" href="partner.css?v=20261217b">
 </head>
 <body class="pp">
   <header class="pp-header">
@@ -208,13 +208,107 @@
       <section id="step-business" class="signup-card" hidden aria-labelledby="biz-title">
         <div class="signup-head">
           <h2 id="biz-title">Business profile</h2>
-          <p>Step 2 of 3. Enter details accurately as per Aadhaar.</p>
+          <p>Step 2 of 4. Enter details accurately as per Aadhaar.</p>
         </div>
         <form id="biz-form" novalidate autocomplete="off">
           <div id="biz-fields"></div>
-          <button type="submit" class="btn create-btn" id="biz-save" disabled>Submit &amp; Continue to Onboarding</button>
+          <button type="submit" class="btn create-btn" id="biz-save" disabled>Submit &amp; Continue to KYC</button>
           <p class="form-error" id="biz-error" role="alert" hidden></p>
         </form>
+      </section>
+
+      <section id="step-kyc" class="signup-card" hidden aria-labelledby="kyc-step-title">
+        <div class="signup-head kyc-step-head">
+          <div>
+            <h2 id="kyc-step-title">KYC Verification</h2>
+            <p>Step 3 of 4. Check all your submitted details, upload Aadhaar front &amp; back with a current selfie, and request your KYC callback.</p>
+          </div>
+        </div>
+
+        <div class="kyc-overview-box">
+          <div class="kyc-overview-top">
+            <h3>Your Details Overview</h3>
+            <button type="button" class="link-btn" id="kyc-edit-details">Edit Details</button>
+          </div>
+          <dl class="kyc-overview-grid" id="kyc-overview-grid"></dl>
+        </div>
+
+        <div class="kyc-docs-grid">
+          <div class="kyc-doc-card" id="kyc-card-front">
+            <div>
+              <h4 class="kyc-doc-title">Aadhaar Photo (Front)</h4>
+              <p class="kyc-doc-sub">Clear front photo of Aadhaar card</p>
+            </div>
+            <div class="kyc-preview-frame">
+              <img id="kyc-front-img" alt="Aadhaar front preview" hidden>
+              <span class="kyc-preview-ph" id="kyc-front-ph">No photo selected</span>
+            </div>
+            <div class="kyc-doc-actions">
+              <label class="kyc-mini-btn" for="kyc-aadhaar-front">Upload Front</label>
+              <input class="sr" id="kyc-aadhaar-front" type="file" accept="image/jpeg,image/png,image/webp">
+            </div>
+            <p class="hint" id="kyc-front-hint"></p>
+          </div>
+
+          <div class="kyc-doc-card" id="kyc-card-back">
+            <div>
+              <h4 class="kyc-doc-title">Aadhaar Photo (Back)</h4>
+              <p class="kyc-doc-sub">Clear back photo showing address</p>
+            </div>
+            <div class="kyc-preview-frame">
+              <img id="kyc-back-img" alt="Aadhaar back preview" hidden>
+              <span class="kyc-preview-ph" id="kyc-back-ph">No photo selected</span>
+            </div>
+            <div class="kyc-doc-actions">
+              <label class="kyc-mini-btn" for="kyc-aadhaar-back">Upload Back</label>
+              <input class="sr" id="kyc-aadhaar-back" type="file" accept="image/jpeg,image/png,image/webp">
+            </div>
+            <p class="hint" id="kyc-back-hint"></p>
+          </div>
+
+          <div class="kyc-doc-card" id="kyc-card-selfie">
+            <div>
+              <h4 class="kyc-doc-title">Current Selfie</h4>
+              <p class="kyc-doc-sub">Live photo of applicant face</p>
+            </div>
+            <div class="kyc-cam-wrap" id="kyc-cam-wrap" hidden>
+              <video class="kyc-cam-video" id="kyc-cam-video" autoplay playsinline muted></video>
+              <div class="kyc-doc-actions">
+                <button type="button" class="kyc-mini-btn primary" id="kyc-cam-snap">Capture Selfie</button>
+                <button type="button" class="kyc-mini-btn" id="kyc-cam-cancel">Cancel</button>
+              </div>
+            </div>
+            <div class="kyc-preview-frame" id="kyc-selfie-frame">
+              <img id="kyc-selfie-img" alt="Current selfie preview" hidden>
+              <span class="kyc-preview-ph" id="kyc-selfie-ph">Capture or upload selfie</span>
+            </div>
+            <div class="kyc-doc-actions">
+              <button type="button" class="kyc-mini-btn primary" id="kyc-cam-open">Take Selfie</button>
+              <label class="kyc-mini-btn" for="kyc-selfie-file">Upload</label>
+              <input class="sr" id="kyc-selfie-file" type="file" accept="image/jpeg,image/png,image/webp" capture="user">
+            </div>
+            <p class="hint" id="kyc-selfie-hint"></p>
+          </div>
+        </div>
+
+        <button type="button" class="btn create-btn" id="kyc-request-btn" disabled>Request Call Back</button>
+        <p class="form-error" id="kyc-error" role="alert" hidden></p>
+
+        <div class="kyc-status-card" id="kyc-status-box" hidden aria-live="polite">
+          <div class="kyc-status-head">
+            <span class="kyc-status-pill" id="kyc-status-pill">Pending</span>
+            <button type="button" class="link-btn" id="kyc-refresh-btn">Refresh Status</button>
+          </div>
+          <p id="kyc-status-text" style="margin:0;color:var(--ink);font-size:0.9rem;line-height:1.45;"></p>
+          <div class="kyc-meet-banner" id="kyc-meet-box" hidden>
+            <div>
+              <strong style="display:block;color:var(--navy);font-size:0.92rem;">KYC Video Call Ready (Google Meet)</strong>
+              <span style="font-size:0.82rem;color:#334155;">Admin has started your verification video call. Join now:</span>
+            </div>
+            <a class="kyc-meet-join" id="kyc-meet-join" href="#" target="_blank" rel="noopener noreferrer">Join Video Call</a>
+          </div>
+          <button type="button" class="btn create-btn" id="kyc-continue-btn" hidden>Continue to Onboarding &amp; Payment</button>
+        </div>
       </section>
 
       <section id="step-notready" class="signup-card" hidden aria-labelledby="notready-title">
@@ -244,7 +338,7 @@
       <section id="step-card" class="signup-card card-step" hidden aria-labelledby="card-title">
         <div class="signup-head">
           <h2 id="card-title">Onboarding &amp; Business Card</h2>
-          <p>Step 3 of 3. Complete payment to activate your account and unlock your Dashboard.</p>
+          <p>Step 4 of 4. Complete payment to activate your account and unlock your Dashboard.</p>
         </div>
         <article class="biz-card">
           <div class="bc-banner">
@@ -300,9 +394,10 @@
   </div>
 
   <script src="config.js?v=20261208a"></script>
-  <script src="partner.js?v=20261126a"></script>
-  <script src="profile.js?v=20261213f"></script>
-  <script src="user-login.js?v=20261217a"></script>
+  <script src="kyc-store.js?v=20261217a"></script>
+  <script src="partner.js?v=20261217b"></script>
+  <script src="profile.js?v=20261217b"></script>
+  <script src="user-login.js?v=20261217b"></script>
   <script src="pwa.js?v=20261207a"></script>
 </body>
 </html>

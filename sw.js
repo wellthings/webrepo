@@ -1,5 +1,5 @@
 // Interagood Service Worker for PWA Offline & Asset Caching
-const CACHE_NAME = 'interagood-pwa-v69';
+const CACHE_NAME = 'interagood-pwa-v70';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
@@ -7,6 +7,7 @@ const ASSETS_TO_CACHE = [
   '/client-dashboard.js',
   '/client-auth.js',
   '/partner-program.html',
+  '/kyc-store.js',
   '/dashboard.html',
   '/style.css',
   '/partner.css',

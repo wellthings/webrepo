@@ -21,7 +21,8 @@ function copyStaticRootAssets() {
           name.endsWith('.html') ||
           name.endsWith('.js') ||
           name.endsWith('.css') ||
-          name === 'manifest.webmanifest'
+          name === 'manifest.webmanifest' ||
+          name === 'firebase-applet-config.json'
         ) {
           fs.copyFileSync(path.join(rootDir, name), path.join(distDir, name));
         }

@@ -1155,6 +1155,13 @@
   }
 
   function refreshDrawerCounts() {
+    var kycCountP = window.IGKycStore
+      ? window.IGKycStore.listAll(token).then(function (rows) {
+          var pendingCount = (rows || []).filter(function (r) { return (r.status || 'pending') === 'pending'; }).length;
+          setCount('cnt-verification', pendingCount);
+        }).catch(function () { return null; })
+      : Promise.resolve(null);
+
     return Promise.all([
       api('/admin/orders').then(function (d) {
         cachedOrders = d.data || [];
@@ -1169,7 +1176,8 @@
       }).catch(function () { return null; }),
       api('/admin/carts').then(function (d) {
         setCount('cnt-carts', (d.data || []).length);
-      }).catch(function () { return null; })
+      }).catch(function () { return null; }),
+      kycCountP
     ]);
   }
 
@@ -1179,6 +1187,350 @@
         return (u.role === 'partner' || u.role === 'architect' || u.role === 'site_inspector') && u.is_online && !u.is_busy;
       });
     }).catch(function () { assignablePros = []; });
+  }
+
+  // ---- Admin Verification & Google Meet Video Call KYC ----
+  var kycFilter = 'pending';
+  var imgModal = $('ad-img-modal');
+  var imgFull = $('ad-img-full');
+  var imgTitle = $('ad-img-title');
+  var imgClose = $('ad-img-close');
+
+  function openImgModal(title, src) {
+    if (!imgModal || !imgFull || !src) return;
+    if (imgTitle) imgTitle.textContent = title || 'Document Preview';
+    imgFull.src = src;
+    imgModal.hidden = false;
+  }
+  if (imgClose) {
+    imgClose.addEventListener('click', function () {
+      if (imgModal) imgModal.hidden = true;
+      if (imgFull) imgFull.removeAttribute('src');
+    });
+  }
+  if (imgModal) {
+    imgModal.addEventListener('click', function (e) {
+      if (e.target === imgModal) {
+        imgModal.hidden = true;
+        if (imgFull) imgFull.removeAttribute('src');
+      }
+    });
+  }
+
+  function buildGoogleSignInBtn() {
+    var btn = el('button', 'gsi-material-button');
+    btn.type = 'button';
+    btn.innerHTML =
+      '<div class="gsi-material-button-icon">' +
+      '<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" style="display:block;">' +
+      '<path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path>' +
+      '<path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path>' +
+      '<path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path>' +
+      '<path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path>' +
+      '</svg></div>' +
+      '<span>Sign in with Google</span>';
+    btn.addEventListener('click', function () {
+      if (!window.IGMeet) { say('Google Meet module is loading. Please try again.', true); return; }
+      btn.disabled = true;
+      window.IGMeet.signIn()
+        .then(function () {
+          say('Google Meet connected. You can now start KYC video calls.');
+          if (currentSection === 'verification') load('verification');
+        })
+        .catch(function (err) {
+          btn.disabled = false;
+          say((err && err.message) || 'Google sign-in was cancelled or blocked.', true);
+        });
+    });
+    return btn;
+  }
+
+  function buildMeetStatusBar() {
+    var bar = el('div', 'ad-meet-bar');
+    var info = el('div', 'ad-meet-bar-info');
+    var st = window.IGMeet ? window.IGMeet.getState() : { connected: false, email: '' };
+    if (st.connected) {
+      info.appendChild(el('strong', '', 'Google Meet Video Call System Ready'));
+      info.appendChild(el('span', '', 'Connected as ' + (st.email || 'Google account') + ' · Click Video Call on any request to generate & send a live Google Meet room.'));
+      bar.appendChild(info);
+      var outBtn = el('button', 'ad-u-btn', 'Disconnect Google');
+      outBtn.type = 'button';
+      outBtn.addEventListener('click', function () {
+        if (!window.IGMeet) return;
+        window.IGMeet.signOut().then(function () {
+          if (currentSection === 'verification') load('verification');
+        });
+      });
+      bar.appendChild(outBtn);
+    } else {
+      info.appendChild(el('strong', '', 'Connect Google Meet for KYC Video Calls'));
+      info.appendChild(el('span', '', 'Sign in with Google to generate instant Google Meet rooms for applicant KYC verification calls.'));
+      bar.appendChild(info);
+      bar.appendChild(buildGoogleSignInBtn());
+    }
+    return bar;
+  }
+
+  function verificationCard(rec, queueIndex) {
+    var card = el('article', 'ad-card');
+    var st = rec.status || 'pending';
+
+    // 1. Header in proper queue order
+    var top = el('div', 'ad-top');
+    var head = el('div');
+    var qLabel = st === 'pending' ? ('Queue #' + (queueIndex + 1) + ' · ') : '';
+    head.appendChild(el('span', 'ad-no', qLabel + (rec.full_name || rec.business_name || rec.username || 'Applicant') + ' '));
+    head.appendChild(el('span', 'ad-chip', (rec.role || 'partner').toUpperCase()));
+    if (rec.ig_id) head.appendChild(el('span', 'ad-chip', rec.ig_id));
+    head.appendChild(el('span', 'ad-when', ' requested ' + when(rec.requested_at || rec.updated_at)));
+    top.appendChild(head);
+
+    var tagCls = st === 'approved' ? 'st-online' : st === 'rejected' ? 'st-cancelled' : (rec.meet_url ? 'st-contacted' : 'st-new');
+    var tagTxt = st === 'approved' ? 'Approved' : st === 'rejected' ? 'Rejected' : (rec.meet_url ? 'Call Ready' : 'Pending Callback');
+    top.appendChild(el('span', 'ad-tag ' + tagCls, tagTxt));
+    card.appendChild(top);
+
+    // 2. Proper Ordered Overview Grid of User Details
+    card.appendChild(el('p', 'ad-sub', '1. Applicant Details Overview'));
+    var grid = el('div', 'ad-grid');
+    grid.appendChild(line('Full Name (Aadhaar)', rec.full_name || '-'));
+    grid.appendChild(line('DOB & Age', (rec.date_of_birth || '-') + (rec.age != null ? ' (' + rec.age + ' yrs)' : '')));
+    grid.appendChild(line('Mobile Number', phoneLink(rec.phone)));
+    grid.appendChild(line('Username', rec.username ? '@' + rec.username : '-'));
+    grid.appendChild(line('Business / Shop', rec.business_name || '-'));
+    if (rec.role === 'partner' || rec.role === 'supplier') {
+      grid.appendChild(line('Category', rec.category_name || '-'));
+    }
+    if (rec.role === 'partner' || rec.role === 'architect') {
+      grid.appendChild(line('Skill / Level', rec.skill_level || 'intermediate'));
+    }
+    if (rec.role === 'partner') {
+      grid.appendChild(line('Solo / Team', rec.has_team ? ('Team' + (rec.team_members_count ? ' (' + rec.team_members_count + ')' : '')) : 'Solo'));
+    }
+    if (rec.role === 'architect') {
+      grid.appendChild(line('Experience & Courses', (rec.experience_years != null ? rec.experience_years + ' yr(s)' : '-') + ' · ' + (rec.courses_completed || '-')));
+      grid.appendChild(line('Design Software', rec.design_software || '-'));
+    }
+    if (rec.role === 'supplier') {
+      grid.appendChild(line('Shop History', rec.shop_years != null ? rec.shop_years + ' yr(s)' : '-'));
+    }
+    grid.appendChild(line('Full Address', [rec.address, rec.city, rec.state, rec.pincode].filter(Boolean).join(', ') || '-'));
+    card.appendChild(grid);
+
+    // 3. KYC Documents (Aadhaar Front, Aadhaar Back, Current Selfie)
+    card.appendChild(el('p', 'ad-sub', '2. Aadhaar Card & Current Selfie'));
+    var docsGrid = el('div', 'ad-kyc-docs');
+    [
+      ['Aadhaar Front', rec.aadhaar_front_url],
+      ['Aadhaar Back', rec.aadhaar_back_url],
+      ['Current Selfie', rec.selfie_url]
+    ].forEach(function (pair) {
+      var box = el('div', 'ad-kyc-doc');
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      var im = document.createElement('img');
+      im.src = pair[1] || 'assets/logo-square.png';
+      im.alt = pair[0];
+      im.onerror = function () { im.onerror = null; im.src = 'assets/logo-square.png'; };
+      btn.appendChild(im);
+      btn.addEventListener('click', function () {
+        if (pair[1]) openImgModal((rec.full_name || 'Applicant') + ' · ' + pair[0], pair[1]);
+      });
+      box.appendChild(btn);
+      var cap = el('div', 'ad-kyc-doc-cap');
+      cap.appendChild(el('span', '', pair[0]));
+      cap.appendChild(el('span', '', pair[1] ? 'Zoom' : 'Missing'));
+      box.appendChild(cap);
+      docsGrid.appendChild(box);
+    });
+    card.appendChild(docsGrid);
+
+    if (st === 'rejected' && rec.rejection_reason) {
+      var rejNote = el('p', 'ad-when', 'Rejection Reason: ' + rec.rejection_reason);
+      rejNote.style.color = '#b91c1c';
+      rejNote.style.marginTop = '10px';
+      card.appendChild(rejNote);
+    }
+
+    // 4. Google Meet Video Call + Approve / Reject Actions
+    var actions = el('div', 'ad-kyc-actions');
+    var meetRow = el('div', 'ad-kyc-meet-row');
+    var meetInfo = el('div');
+    meetInfo.appendChild(el('strong', '', rec.meet_url ? 'Google Meet KYC Call Link Ready' : '3. KYC Video Call (Google Meet)'));
+    var subText = rec.meet_url
+      ? ('Code: ' + (rec.meet_code || 'Meet Room') + ' · Sent to applicant KYC screen')
+      : 'Start a live Google Meet call to verify Aadhaar & live face with the applicant.';
+    var subEl = el('div', 'ad-when', subText);
+    meetInfo.appendChild(subEl);
+    meetRow.appendChild(meetInfo);
+
+    var meetBtns = el('div', 'ad-right');
+    if (rec.meet_url) {
+      var joinA = el('a', 'ad-btn-meet', 'Open Meet Call');
+      joinA.href = rec.meet_url;
+      joinA.target = '_blank';
+      joinA.rel = 'noopener noreferrer';
+      meetBtns.appendChild(joinA);
+
+      var copyBtn = el('button', 'ad-u-btn', 'Copy Link');
+      copyBtn.type = 'button';
+      copyBtn.addEventListener('click', function () {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(rec.meet_url).then(function () {
+            copyBtn.textContent = 'Copied';
+            setTimeout(function () { copyBtn.textContent = 'Copy Link'; }, 1600);
+          });
+        }
+      });
+      meetBtns.appendChild(copyBtn);
+    }
+
+    var startMeetBtn = el('button', 'ad-btn-meet', rec.meet_url ? 'New Meet Call' : 'Video Call (Google Meet)');
+    startMeetBtn.type = 'button';
+    startMeetBtn.addEventListener('click', function () {
+      if (!window.IGMeet) { say('Google Meet helper not loaded yet.', true); return; }
+      startMeetBtn.disabled = true;
+      startMeetBtn.textContent = 'Creating Meet Room...';
+      window.IGMeet.createMeetSpace()
+        .then(function (meetInfoRes) {
+          return window.IGKycStore.attachMeetLink(rec.id, meetInfoRes, token);
+        })
+        .then(function (updated) {
+          say('Google Meet room created (' + updated.meet_url + ') and sent to applicant.');
+          load('verification');
+        })
+        .catch(function (err) {
+          startMeetBtn.disabled = false;
+          startMeetBtn.textContent = rec.meet_url ? 'New Meet Call' : 'Video Call (Google Meet)';
+          say((err && err.message) || 'Could not create Google Meet link.', true);
+        });
+    });
+    meetBtns.appendChild(startMeetBtn);
+    meetRow.appendChild(meetBtns);
+    actions.appendChild(meetRow);
+
+    // Approve & Reject buttons below Video Call
+    var decRow = el('div', 'ad-kyc-decision-row');
+    var appBtn = el('button', 'ad-btn-approve', st === 'approved' ? 'Approved' : 'Approve');
+    appBtn.type = 'button';
+    appBtn.disabled = st === 'approved';
+
+    var rejBtn = el('button', 'ad-btn-reject', st === 'rejected' ? 'Rejected' : 'Reject');
+    rejBtn.type = 'button';
+
+    var rejBox = el('div', 'ad-reject-box');
+    rejBox.hidden = true;
+    var rejInput = document.createElement('input');
+    rejInput.type = 'text';
+    rejInput.maxLength = 240;
+    rejInput.placeholder = 'Rejection reason (e.g., Aadhaar blurry or selfie mismatch)...';
+    var rejConfirm = el('button', 'ad-btn-reject', 'Confirm Reject');
+    rejConfirm.type = 'button';
+    rejConfirm.style.flex = '0 0 auto';
+    rejConfirm.style.minHeight = '36px';
+    var rejCancel = el('button', 'ad-u-btn', 'Cancel');
+    rejCancel.type = 'button';
+    rejBox.appendChild(rejInput);
+    rejBox.appendChild(rejConfirm);
+    rejBox.appendChild(rejCancel);
+
+    appBtn.addEventListener('click', function () {
+      appBtn.disabled = true;
+      rejBtn.disabled = true;
+      appBtn.textContent = 'Approving...';
+      window.IGKycStore.decide(rec.id, 'approved', '', token)
+        .then(function () {
+          say('Applicant KYC Approved! User can now proceed to Onboarding & Payment.');
+          load('verification');
+          refreshDrawerCounts();
+        })
+        .catch(function (err) {
+          appBtn.disabled = false;
+          rejBtn.disabled = false;
+          appBtn.textContent = 'Approve';
+          say((err && err.message) || 'Could not approve KYC.', true);
+        });
+    });
+
+    rejBtn.addEventListener('click', function () {
+      rejBox.hidden = !rejBox.hidden;
+      if (!rejBox.hidden) rejInput.focus();
+    });
+    rejCancel.addEventListener('click', function () {
+      rejBox.hidden = true;
+    });
+    rejConfirm.addEventListener('click', function () {
+      var reason = (rejInput.value || '').trim() || 'Documents or video verification incomplete.';
+      rejConfirm.disabled = true;
+      appBtn.disabled = true;
+      window.IGKycStore.decide(rec.id, 'rejected', reason, token)
+        .then(function () {
+          say('Applicant KYC Rejected.');
+          load('verification');
+          refreshDrawerCounts();
+        })
+        .catch(function (err) {
+          rejConfirm.disabled = false;
+          appBtn.disabled = false;
+          say((err && err.message) || 'Could not reject KYC.', true);
+        });
+    });
+
+    decRow.appendChild(appBtn);
+    decRow.appendChild(rejBtn);
+    actions.appendChild(decRow);
+    actions.appendChild(rejBox);
+    card.appendChild(actions);
+
+    return card;
+  }
+
+  function renderVerificationSection(rows) {
+    if (!stageEl) return;
+    stageEl.textContent = '';
+
+    var allRows = rows || [];
+    var pendingCount = allRows.filter(function (r) { return (r.status || 'pending') === 'pending'; }).length;
+    var approvedCount = allRows.filter(function (r) { return r.status === 'approved'; }).length;
+    var rejectedCount = allRows.filter(function (r) { return r.status === 'rejected'; }).length;
+    setCount('cnt-verification', pendingCount);
+
+    stageEl.appendChild(buildMeetStatusBar());
+
+    var tabs = el('div', 'ad-kyc-tabs');
+    [
+      ['pending', 'Pending Queue (' + pendingCount + ')'],
+      ['approved', 'Approved (' + approvedCount + ')'],
+      ['rejected', 'Rejected (' + rejectedCount + ')'],
+      ['all', 'All (' + allRows.length + ')']
+    ].forEach(function (pair) {
+      var tBtn = el('button', 'ad-kyc-tab' + (kycFilter === pair[0] ? ' active' : ''), pair[1]);
+      tBtn.type = 'button';
+      tBtn.addEventListener('click', function () {
+        kycFilter = pair[0];
+        renderVerificationSection(allRows);
+      });
+      tabs.appendChild(tBtn);
+    });
+    stageEl.appendChild(tabs);
+
+    var filtered = kycFilter === 'all'
+      ? allRows
+      : allRows.filter(function (r) { return (r.status || 'pending') === kycFilter; });
+
+    if (!filtered.length) {
+      var emptyMsg = kycFilter === 'pending'
+        ? 'No pending KYC callback requests right now.'
+        : 'No ' + kycFilter + ' KYC records.';
+      stageEl.appendChild(el('p', 'ad-empty', emptyMsg));
+      say(emptyMsg);
+      return;
+    }
+
+    filtered.forEach(function (rec, idx) {
+      stageEl.appendChild(verificationCard(rec, idx));
+    });
+    say(filtered.length + ' KYC request(s) shown in ' + kycFilter + ' order.');
   }
 
   function load(section) {
@@ -1236,6 +1588,21 @@
         .catch(function (e) { say(e.message, true); });
     }
 
+    if (section === 'verification') {
+      if (!window.IGKycStore) {
+        if (stageEl) {
+          stageEl.textContent = '';
+          stageEl.appendChild(el('p', 'ad-empty', 'KYC verification store unavailable.'));
+        }
+        return Promise.resolve();
+      }
+      return window.IGKycStore.listAll(token)
+        .then(function (rows) {
+          renderVerificationSection(rows);
+        })
+        .catch(function (e) { say((e && e.message) || 'Could not load verifications.', true); });
+    }
+
     if (stageEl) {
       var meta = SECTION_META[section] || { title: section };
       stageEl.textContent = '';
@@ -1283,6 +1650,23 @@
   $('ad-logout').addEventListener('click', function () {
     performLogout(true);
   });
+
+  if (window.IGKycStore) {
+    window.IGKycStore.subscribe(function () {
+      refreshDrawerCounts();
+      if (currentSection === 'verification') {
+        load('verification');
+      }
+    });
+  }
+
+  if (window.IGMeet) {
+    window.IGMeet.subscribe(function () {
+      if (currentSection === 'verification') {
+        load('verification');
+      }
+    });
+  }
 
   api('/admin/me')
     .then(function (d) { $('ad-name').textContent = (d.admin && d.admin.username) || 'Admin'; })

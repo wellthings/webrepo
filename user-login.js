@@ -34,6 +34,7 @@
     if ($('step-signup')) $('step-signup').hidden = true;
     if ($('step-kyc-guide')) $('step-kyc-guide').hidden = true;
     if ($('step-business')) $('step-business').hidden = true;
+    if ($('step-kyc')) $('step-kyc').hidden = true;
     if ($('step-card')) $('step-card').hidden = true;
   }
 
@@ -260,7 +261,18 @@
         $('step-business').scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     } else {
-      document.dispatchEvent(new CustomEvent('ig:show-onboarding-card', { detail: { card: d.profile } }));
+      var phoneForKyc = (d.profile && d.profile.phone) || (phone ? phone.value : '') || '';
+      var kycCheck = window.IGKycStore
+        ? window.IGKycStore.getByUser(d.uuid, phoneForKyc, d.accessToken)
+        : Promise.resolve(null);
+      kycCheck.then(function (rec) {
+        var isKycApproved = (rec && rec.status === 'approved') || d.kyc_status === 'approved';
+        if (isKycApproved) {
+          document.dispatchEvent(new CustomEvent('ig:show-onboarding-card', { detail: { card: d.profile } }));
+        } else {
+          document.dispatchEvent(new CustomEvent('ig:show-kyc', { detail: { card: d.profile } }));
+        }
+      });
     }
   }
 
