@@ -7,6 +7,7 @@
   var SEQ_KEY = 'ig_kyc_seq_v1';
   var BC_NAME = 'ig_kyc_sync_channel';
   var DEFAULT_MEET_URL = 'https://meet.google.com/uzz-dngy-zbp';
+  var lastRemoteStatus = 'unknown'; // 'unknown' | 'ok' | 'missing_backend' | 'error'
 
   var dbPromise = null;
   var channel = null;
@@ -187,9 +188,20 @@
   function safeFetchJson(url, opts) {
     if (!API) return Promise.resolve(null);
     return fetch(API + url, opts).then(function (r) {
-      if (!r.ok) return null;
+      if (r.status === 404) {
+        lastRemoteStatus = 'missing_backend';
+        return null;
+      }
+      if (!r.ok) {
+        lastRemoteStatus = 'error';
+        return null;
+      }
+      lastRemoteStatus = 'ok';
       return r.json().catch(function () { return null; });
-    }).catch(function () { return null; });
+    }).catch(function () {
+      lastRemoteStatus = 'error';
+      return null;
+    });
   }
 
   function compressImage(source, maxDim, quality) {
@@ -409,6 +421,7 @@
     listAll: listAll,
     attachMeetLink: attachMeetLink,
     decide: decide,
-    subscribe: subscribe
+    subscribe: subscribe,
+    getRemoteStatus: function () { return lastRemoteStatus; }
   };
 })();

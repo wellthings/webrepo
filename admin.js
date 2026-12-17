@@ -1513,9 +1513,12 @@
 
     var list = kycSubSection === 'reject' ? rejRows : reqRows;
     if (!list.length) {
+      var remoteSt = window.IGKycStore && window.IGKycStore.getRemoteStatus ? window.IGKycStore.getRemoteStatus() : 'unknown';
       var emptyMsg = kycSubSection === 'reject'
         ? 'No rejected KYC requests.'
-        : 'No pending KYC callback requests right now.';
+        : (remoteSt === 'missing_backend' && !allRows.length
+            ? 'Is browser me koi KYC request nahi hai. (Alag-alag phones/browsers ke beech sync ke liye Railway backend par /api/users/:uuid/kyc-request aur /api/admin/verifications routes chahiye — abhi Railway 404 de raha hai. Same browser me Partner bana kar request daalne par yahan turant dikhegi.)'
+            : 'No pending KYC callback requests right now.');
       stageEl.appendChild(el('p', 'ad-empty', emptyMsg));
       say(emptyMsg);
       return;
