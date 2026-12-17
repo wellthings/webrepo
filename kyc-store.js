@@ -185,21 +185,26 @@
     });
   }
 
-  function safeFetchJson(url, opts) {
+  function requestJson(url, opts, throwOnError) {
     if (!API) return Promise.resolve(null);
     return fetch(API + url, opts).then(function (r) {
-      if (r.status === 404) {
-        lastRemoteStatus = 'missing_backend';
-        return null;
-      }
-      if (!r.ok) {
-        lastRemoteStatus = 'error';
-        return null;
-      }
-      lastRemoteStatus = 'ok';
-      return r.json().catch(function () { return null; });
-    }).catch(function () {
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        if (r.status === 404) {
+          lastRemoteStatus = 'missing_backend';
+          if (throwOnError) throw new Error((d && d.message) || 'Backend KYC endpoint unavailable.');
+          return null;
+        }
+        if (!r.ok) {
+          lastRemoteStatus = 'error';
+          if (throwOnError) throw new Error((d && (d.message || d.error)) || ('Request failed (' + r.status + ')'));
+          return null;
+        }
+        lastRemoteStatus = 'ok';
+        return d;
+      });
+    }).catch(function (err) {
       lastRemoteStatus = 'error';
+      if (throwOnError) throw err;
       return null;
     });
   }
@@ -251,7 +256,8 @@
   }
 
   function submitRequest(payload, accessToken) {
-    var id = payload.id || buildRecordKey(payload.user_uuid || payload.uuid, payload.phone);
+    var uuid = payload.user_uuid || payload.uuid || '';
+    var id = payload.id || buildRecordKey(uuid, payload.phone);
     var now = new Date().toISOString();
     return idbGetById(id).then(function (existing) {
       var record = Object.assign({}, existing || {}, payload, {
@@ -265,19 +271,24 @@
         updated_at: now,
         reviewed_at: null
       });
+      if (uuid && accessToken && String(uuid).indexOf('test_') !== 0) {
+        return requestJson('/users/' + encodeURIComponent(uuid) + '/kyc-request', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer ' + accessToken
+          },
+          body: JSON.stringify(record)
+        }, true).then(function (res) {
+          var remoteRec = (res && (res.data || res.kyc)) || record;
+          return idbPut(Object.assign({}, record, remoteRec, { id: remoteRec.id || id })).then(function (saved) {
+            broadcast('kyc_submitted', { id: saved.id, status: saved.status });
+            return saved;
+          });
+        });
+      }
       return idbPut(record).then(function (saved) {
         broadcast('kyc_submitted', { id: saved.id, status: saved.status });
-        var uuid = saved.user_uuid || saved.uuid;
-        if (uuid && accessToken && String(uuid).indexOf('test_') !== 0) {
-          safeFetchJson('/users/' + encodeURIComponent(uuid) + '/kyc-request', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: 'Bearer ' + accessToken
-            },
-            body: JSON.stringify(saved)
-          });
-        }
         return saved;
       });
     });
@@ -287,9 +298,9 @@
     var id = buildRecordKey(uuid, phone);
     var cleanPhone = String(phone || '').replace(/\D/g, '');
     var remotePromise = (uuid && accessToken && String(uuid).indexOf('test_') !== 0)
-      ? safeFetchJson('/users/' + encodeURIComponent(uuid) + '/kyc', {
+      ? requestJson('/users/' + encodeURIComponent(uuid) + '/kyc', {
           headers: { Authorization: 'Bearer ' + accessToken }
-        })
+        }, false)
       : Promise.resolve(null);
 
     return Promise.all([idbGetAll(), remotePromise]).then(function (res) {
@@ -302,7 +313,9 @@
         return false;
       }) || null;
       if (remote && (!local || new Date(remote.updated_at || 0) >= new Date(local.updated_at || 0))) {
-        return Object.assign({}, local || {}, remote, { id: (local && local.id) || remote.id || id });
+        var merged = Object.assign({}, local || {}, remote, { id: (local && local.id) || remote.id || id });
+        idbPut(merged);
+        return merged;
       }
       return local;
     });
@@ -310,14 +323,31 @@
 
   function listAll(adminToken) {
     var remotePromise = adminToken
-      ? safeFetchJson('/admin/verifications', {
+      ? requestJson('/admin/verifications', {
           headers: { Authorization: 'Bearer ' + adminToken }
-        })
+        }, false)
       : Promise.resolve(null);
 
     return Promise.all([idbGetAll(), remotePromise]).then(function (res) {
       var localRows = res[0] || [];
       var remoteRows = (res[1] && Array.isArray(res[1].data)) ? res[1].data : [];
+      if (adminToken && lastRemoteStatus === 'ok') {
+        // Server is the authoritative source of truth across devices
+        var localOnly = localRows.filter(function (r) { return r && String(r.user_uuid || r.id || '').indexOf('test_') === 0; });
+        var seen = {};
+        var combined = [];
+        remoteRows.forEach(function (r) {
+          if (!r) return;
+          var key = r.id || buildRecordKey(r.user_uuid || r.uuid, r.phone);
+          seen[key] = 1;
+          var norm = Object.assign({}, r, { id: key });
+          combined.push(norm);
+        });
+        localOnly.forEach(function (r) {
+          if (r && r.id && !seen[r.id]) combined.push(r);
+        });
+        return sortQueue(combined);
+      }
       var map = {};
       localRows.forEach(function (r) {
         if (r && r.id) map[r.id] = r;
@@ -330,68 +360,94 @@
           map[key] = Object.assign({}, prev || {}, r, { id: key });
         }
       });
-      var merged = Object.keys(map).map(function (k) { return map[k]; });
-      return sortQueue(merged);
+      return sortQueue(Object.keys(map).map(function (k) { return map[k]; }));
     });
   }
 
   function attachMeetLink(id, meetInfo, adminToken) {
     return idbGetById(id).then(function (existing) {
+      if (adminToken) {
+        return requestJson('/admin/verifications/' + encodeURIComponent(id) + '/meet', {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer ' + adminToken
+          },
+          body: JSON.stringify({
+            meet_url: meetInfo.meet_url || DEFAULT_MEET_URL,
+            meet_code: meetInfo.meet_code || 'uzz-dngy-zbp'
+          })
+        }, true).then(function (res) {
+          var saved = (res && res.data) || Object.assign({}, existing || { id: id }, {
+            meet_url: meetInfo.meet_url || DEFAULT_MEET_URL,
+            meet_code: meetInfo.meet_code || 'uzz-dngy-zbp',
+            updated_at: new Date().toISOString()
+          });
+          return idbPut(saved).then(function (s) {
+            broadcast('kyc_meet_created', { id: s.id, meet_url: s.meet_url });
+            return s;
+          });
+        });
+      }
       if (!existing) throw new Error('Verification record not found.');
       var now = new Date().toISOString();
       var updated = Object.assign({}, existing, {
-        meet_url: meetInfo.meet_url || '',
-        meet_code: meetInfo.meet_code || '',
-        meet_created_by: meetInfo.created_by || '',
+        meet_url: meetInfo.meet_url || DEFAULT_MEET_URL,
+        meet_code: meetInfo.meet_code || 'uzz-dngy-zbp',
+        meet_created_by: meetInfo.created_by || 'Admin',
         meet_created_at: now,
         updated_at: now
       });
       return idbPut(updated).then(function (saved) {
         broadcast('kyc_meet_created', { id: saved.id, meet_url: saved.meet_url });
-        if (adminToken) {
-          safeFetchJson('/admin/verifications/' + encodeURIComponent(id) + '/meet', {
-            method: 'PATCH',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: 'Bearer ' + adminToken
-            },
-            body: JSON.stringify({
-              meet_url: saved.meet_url,
-              meet_code: saved.meet_code
-            })
-          });
-        }
         return saved;
       });
     });
   }
 
-  function decide(id, decision, reason, adminToken) {
+  function decide(id, decision, reason, adminToken, referenceNumber) {
+    var cleanDecision = decision === 'approved' ? 'approved' : (decision === 'pending' ? 'pending' : 'rejected');
+    var rejText = cleanDecision === 'rejected' ? (reason || 'Verification documents or video KYC did not meet requirements.') : '';
+    var refNo = cleanDecision === 'approved' ? String(referenceNumber || '').trim() : '';
+
     return idbGetById(id).then(function (existing) {
+      if (adminToken) {
+        return requestJson('/admin/verifications/' + encodeURIComponent(id), {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer ' + adminToken
+          },
+          body: JSON.stringify({
+            status: cleanDecision,
+            reference_number: refNo,
+            rejection_reason: rejText
+          })
+        }, true).then(function (res) {
+          var saved = (res && res.data) || Object.assign({}, existing || { id: id }, {
+            status: cleanDecision,
+            reference_number: refNo,
+            rejection_reason: rejText,
+            reviewed_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+          });
+          return idbPut(saved).then(function (s) {
+            broadcast('kyc_decision', { id: s.id, status: s.status });
+            return s;
+          });
+        });
+      }
       if (!existing) throw new Error('Verification record not found.');
       var now = new Date().toISOString();
-      var cleanDecision = decision === 'approved' ? 'approved' : 'rejected';
       var updated = Object.assign({}, existing, {
         status: cleanDecision,
-        rejection_reason: cleanDecision === 'rejected' ? (reason || 'Verification documents or video KYC did not meet requirements.') : '',
+        reference_number: refNo,
+        rejection_reason: rejText,
         reviewed_at: now,
         updated_at: now
       });
       return idbPut(updated).then(function (saved) {
         broadcast('kyc_decision', { id: saved.id, status: saved.status });
-        if (adminToken) {
-          safeFetchJson('/admin/verifications/' + encodeURIComponent(id), {
-            method: 'PATCH',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: 'Bearer ' + adminToken
-            },
-            body: JSON.stringify({
-              status: cleanDecision,
-              rejection_reason: saved.rejection_reason
-            })
-          });
-        }
         return saved;
       });
     });

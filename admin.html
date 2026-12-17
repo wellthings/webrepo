@@ -169,6 +169,10 @@
     .ad-btn-share:hover:not(:disabled) { background: #1557b0; }
     .ad-btn-share:disabled { opacity: 0.6; cursor: not-allowed; }
     .ad-link-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 8px; background: #dcfce7; color: #166534; font-size: 0.78rem; font-weight: 700; text-decoration: none; }
+    .ad-kyc-ref-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .ad-kyc-ref-label { font-size: 0.8rem; font-weight: 800; color: var(--navy); }
+    .ad-kyc-ref-input { flex: 1; min-width: 190px; min-height: 40px; padding: 8px 11px; border: 1.5px solid #cbd5e1; border-radius: 9px; background: #fff; font: inherit; font-size: 0.86rem; font-weight: 700; color: var(--navy); }
+    .ad-kyc-ref-input:focus { outline: none; border-color: var(--navy); }
 
     body.ad.drawer-collapsed .ad-drawer { display: none; }
 
@@ -359,8 +363,8 @@
   </div>
 
   <script src="config.js?v=20261207a"></script>
-  <script src="kyc-store.js?v=20261217sync"></script>
+  <script src="kyc-store.js?v=20261217ref"></script>
   <script src="pwa.js?v=20261207a"></script>
-  <script src="admin.js?v=20261217sync"></script>
+  <script src="admin.js?v=20261217ref"></script>
 </body>
 </html>

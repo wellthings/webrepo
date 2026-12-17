@@ -1,4 +1,8 @@
--- 035 KYC Verification Requests & Video Call Queue
+-- 035 KYC Verification Requests, Temporary Docs & Profile Reference Number
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS reference_number VARCHAR(80);
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS kyc_status VARCHAR(20) DEFAULT 'pending';
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS kyc_approved_at TIMESTAMPTZ;
+
 CREATE TABLE IF NOT EXISTS kyc_verifications (
   id TEXT PRIMARY KEY,
   user_uuid UUID REFERENCES users(id) ON DELETE CASCADE,
@@ -11,10 +15,13 @@ CREATE TABLE IF NOT EXISTS kyc_verifications (
   date_of_birth DATE,
   age INTEGER,
   business_name VARCHAR(150),
+  category_id INTEGER,
   category_name VARCHAR(120),
   skill_level VARCHAR(30),
   has_team BOOLEAN DEFAULT FALSE,
   team_members_count INTEGER DEFAULT 0,
+  has_tools BOOLEAN DEFAULT FALSE,
+  knows_work_completely BOOLEAN DEFAULT FALSE,
   experience_years INTEGER,
   courses_completed VARCHAR(120),
   design_software VARCHAR(120),
@@ -23,19 +30,27 @@ CREATE TABLE IF NOT EXISTS kyc_verifications (
   city VARCHAR(80),
   state VARCHAR(80),
   pincode VARCHAR(10),
+  latitude DOUBLE PRECISION,
+  longitude DOUBLE PRECISION,
   profile_photo_url TEXT,
   banner_url TEXT,
-  aadhaar_front_url TEXT NOT NULL,
-  aadhaar_back_url TEXT NOT NULL,
-  selfie_url TEXT NOT NULL,
+  aadhaar_front_url TEXT DEFAULT '',
+  aadhaar_back_url TEXT DEFAULT '',
+  selfie_url TEXT DEFAULT '',
+  aadhaar_front_path TEXT DEFAULT '',
+  aadhaar_back_path TEXT DEFAULT '',
+  selfie_path TEXT DEFAULT '',
   status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
   meet_url TEXT DEFAULT '',
   meet_code VARCHAR(40) DEFAULT '',
   meet_created_by VARCHAR(80) DEFAULT '',
   meet_created_at TIMESTAMPTZ,
+  reference_number VARCHAR(80) DEFAULT '',
+  notification_message TEXT DEFAULT '',
   rejection_reason TEXT DEFAULT '',
   requested_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   reviewed_at TIMESTAMPTZ,
+  profile_saved_at TIMESTAMPTZ,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 

@@ -953,10 +953,11 @@
     head.appendChild(el('span', 'ad-no', (u.business_name || u.full_name || u.username || 'User') + ' '));
     head.appendChild(el('span', 'ad-chip', (u.role || '').toUpperCase()));
     if (u.ig_id) head.appendChild(el('span', 'ad-chip', u.ig_id));
+    if (u.reference_number) head.appendChild(el('span', 'ad-chip', 'Ref: ' + u.reference_number));
     top.appendChild(head);
 
     var right = el('div', 'ad-right');
-    if (u.kyc_approved) right.appendChild(el('span', 'ad-tag st-closed', 'KYC Approved'));
+    if (u.kyc_approved || u.kyc_status === 'approved') right.appendChild(el('span', 'ad-tag st-closed', 'KYC Approved'));
     if (u.is_busy) right.appendChild(el('span', 'ad-tag st-busy', 'Busy'));
     right.appendChild(el('span', 'ad-tag ' + (u.is_online ? 'st-online' : 'st-offline'), u.is_online ? 'Online' : 'Offline'));
     top.appendChild(right);
@@ -1174,6 +1175,7 @@
       var match = (uid && seenIds[String(uid)]) || (ph && seenPhones[ph]);
       if (match) {
         match.kyc_approved = true;
+        if (r.reference_number && !match.reference_number) match.reference_number = r.reference_number;
         return;
       }
       var synthetic = {
@@ -1181,6 +1183,7 @@
         uuid: uid,
         role: r.role || 'partner',
         ig_id: r.ig_id || '',
+        reference_number: r.reference_number || '',
         username: r.username || '',
         phone: r.phone || '',
         full_name: r.full_name || '',
@@ -1362,8 +1365,26 @@
       card.appendChild(rejNote);
     }
 
-    // Actions: Start KYC (1-click permanent Meet + notify Partner) + Approve / Reject
+    // Actions: Start KYC (1-click permanent Meet) + Reference Number + Approve / Reject
     var actions = el('div', 'ad-kyc-actions');
+
+    var refRow = el('div', 'ad-kyc-ref-row');
+    var refLabel = el('label', 'ad-kyc-ref-label', 'Reference Number');
+    var refInput = document.createElement('input');
+    refInput.type = 'text';
+    refInput.className = 'ad-kyc-ref-input';
+    refInput.maxLength = 80;
+    refInput.placeholder = 'Enter Reference Number before Approve...';
+    refInput.value = rec.reference_number || '';
+    refInput.id = 'kyc-ref-' + String(rec.id || '').replace(/[^a-zA-Z0-9_-]/g, '');
+    refLabel.setAttribute('for', refInput.id);
+    refInput.addEventListener('input', function () {
+      refInput.style.borderColor = '';
+    });
+    refRow.appendChild(refLabel);
+    refRow.appendChild(refInput);
+    actions.appendChild(refRow);
+
     var decRow = el('div', 'ad-kyc-decision-row');
 
     if (st !== 'rejected') {
@@ -1421,19 +1442,28 @@
     rejBox.appendChild(rejCancel);
 
     appBtn.addEventListener('click', function () {
+      var refNo = (refInput.value || '').trim();
+      if (!refNo) {
+        refInput.style.borderColor = '#dc2626';
+        refInput.focus();
+        say('Approve karne ke liye pehle Reference Number daalein.', true);
+        return;
+      }
       appBtn.disabled = true;
       rejBtn.disabled = true;
+      refInput.disabled = true;
       appBtn.textContent = 'Approving...';
-      window.IGKycStore.decide(rec.id, 'approved', '', token)
+      window.IGKycStore.decide(rec.id, 'approved', '', token, refNo)
         .then(function () {
           delete expandedKycIds[rec.id];
-          say('Approved! User ab Partners list me add ho gaya hai aur Onboarding kar sakta hai.');
+          say('Approved (Ref: ' + refNo + ')! User profile save ho gayi hai aur approval notification bhej diya gaya hai.');
           load('verification');
           refreshDrawerCounts();
         })
         .catch(function (err) {
           appBtn.disabled = false;
           rejBtn.disabled = false;
+          refInput.disabled = false;
           appBtn.textContent = 'Approve';
           say((err && err.message) || 'Could not approve KYC.', true);
         });
@@ -1442,7 +1472,7 @@
     rejBtn.addEventListener('click', function () {
       if (st === 'rejected') {
         rejBtn.disabled = true;
-        window.IGKycStore.submitRequest(Object.assign({}, rec, { status: 'pending' }), token)
+        window.IGKycStore.decide(rec.id, 'pending', '', token)
           .then(function () {
             say('Moved back to Request queue.');
             load('verification');
@@ -1661,6 +1691,15 @@
         load('verification');
       }
     });
+    setInterval(function () {
+      if (document.visibilityState !== 'visible' || loggingOut) return;
+      refreshDrawerCounts();
+      if (currentSection === 'verification') {
+        var activeEl = document.activeElement;
+        var typingInCard = activeEl && stageEl && stageEl.contains(activeEl) && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA');
+        if (!typingInCard) load('verification');
+      }
+    }, 8000);
   }
 
   api('/admin/me')

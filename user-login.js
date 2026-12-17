@@ -241,39 +241,63 @@
     show(false);
     if ($('step-role')) $('step-role').hidden = true;
     var p = d.profile || {};
-    if (d.role === 'partner' && d.profile_completed && p.verified === false) {
+    if (d.role === 'partner' && p.verified === false) {
       var until = p.restricted_until ? new Date(p.restricted_until).getTime() : 0;
       if (until > Date.now()) {
         document.dispatchEvent(new CustomEvent('ig:show-restricted', { detail: { until: until } }));
         return;
       }
-      if ($('step-business')) {
+      if (d.profile_completed && $('step-business')) {
         $('step-business').hidden = false;
         document.dispatchEvent(new CustomEvent('ig:account', { detail: { role: d.role } }));
         $('step-business').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
       }
-      return;
     }
-    if (!d.profile_completed) {
-      if ($('step-business')) {
-        $('step-business').hidden = false;
-        document.dispatchEvent(new CustomEvent('ig:account', { detail: { role: d.role } }));
-        $('step-business').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    var phoneForKyc = (d.profile && d.profile.phone) || (phone ? phone.value : '') || '';
+    var kycCheck = d.kyc_request
+      ? Promise.resolve(d.kyc_request)
+      : (window.IGKycStore ? window.IGKycStore.getByUser(d.uuid, phoneForKyc, d.accessToken) : Promise.resolve(null));
+
+    kycCheck.then(function (rec) {
+      var st = (rec && rec.status) || d.kyc_status || '';
+      if (rec && (st === 'pending' || st === 'rejected')) {
+        var cardData = Object.assign({}, rec, p);
+        try {
+          var s = JSON.parse(sessionStorage.getItem('ig_session') || '{}');
+          s.profile = cardData;
+          sessionStorage.setItem('ig_session', JSON.stringify(s));
+        } catch (e) {}
+        document.dispatchEvent(new CustomEvent('ig:show-kyc', { detail: { card: cardData } }));
+        return;
       }
-    } else {
-      var phoneForKyc = (d.profile && d.profile.phone) || (phone ? phone.value : '') || '';
-      var kycCheck = window.IGKycStore
-        ? window.IGKycStore.getByUser(d.uuid, phoneForKyc, d.accessToken)
-        : Promise.resolve(null);
-      kycCheck.then(function (rec) {
-        var isKycApproved = (rec && rec.status === 'approved') || d.kyc_status === 'approved';
-        if (isKycApproved) {
-          document.dispatchEvent(new CustomEvent('ig:show-onboarding-card', { detail: { card: d.profile } }));
+      if (st === 'approved') {
+        var approvedCard = Object.assign({}, rec || {}, p, {
+          reference_number: (rec && rec.reference_number) || d.reference_number || p.reference_number || ''
+        });
+        try {
+          var s2 = JSON.parse(sessionStorage.getItem('ig_session') || '{}');
+          s2.profile = approvedCard;
+          sessionStorage.setItem('ig_session', JSON.stringify(s2));
+        } catch (e) {}
+        if (rec) {
+          document.dispatchEvent(new CustomEvent('ig:show-kyc', { detail: { card: approvedCard } }));
         } else {
-          document.dispatchEvent(new CustomEvent('ig:show-kyc', { detail: { card: d.profile } }));
+          document.dispatchEvent(new CustomEvent('ig:show-onboarding-card', { detail: { card: approvedCard } }));
         }
-      });
-    }
+        return;
+      }
+      if (!d.profile_completed) {
+        if ($('step-business')) {
+          $('step-business').hidden = false;
+          document.dispatchEvent(new CustomEvent('ig:account', { detail: { role: d.role } }));
+          $('step-business').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      } else {
+        document.dispatchEvent(new CustomEvent('ig:show-kyc', { detail: { card: d.profile } }));
+      }
+    });
   }
 
   if (form) {

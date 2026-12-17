@@ -40,9 +40,9 @@
     return out;
   }
 
-  function upload(kind, file) {
+  function uploadDoc(kind, file) {
     if (!session || !session.accessToken || String(session.uuid || '').indexOf('test_') === 0) {
-      return Promise.resolve(URL.createObjectURL(file));
+      return Promise.resolve({ url: URL.createObjectURL(file), path: '' });
     }
     return fetch(API + '/users/' + session.uuid + '/upload?kind=' + encodeURIComponent(kind), {
       method: 'POST',
@@ -54,9 +54,13 @@
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (d) {
         if (!r.ok) throw new Error(d.message || 'Upload failed.');
-        return d.url;
+        return { url: d.url, path: d.path || '' };
       });
     });
+  }
+
+  function upload(kind, file) {
+    return uploadDoc(kind, file).then(function (res) { return res.url; });
   }
 
   function buildSkillLevel(labelText) {
@@ -499,48 +503,74 @@
       if (urls.banner) body.banner_url = urls.banner;
 
       var isLocalTest = String(session.uuid || '').indexOf('test_') === 0;
-      var req = isLocalTest
-        ? Promise.resolve({ success: true, card: body })
-        : fetch(API + '/users/' + session.uuid + '/profile-setup', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.accessToken },
-            body: JSON.stringify(body)
-          }).then(function (r) {
-            return r.json().catch(function () { return {}; }).then(function (d) {
-              if (!r.ok) throw new Error(d.message || 'Could not save profile. Please try again.');
-              return d;
-            });
-          });
+      var ageCheck = calculateAge(body.date_of_birth);
+      if (ageCheck === null || ageCheck < 18) {
+        submitting = false;
+        el.error.textContent = 'Enter a valid Aadhaar date of birth. Minimum age is 18.';
+        el.error.hidden = false;
+        el.save.textContent = 'Submit & Continue to KYC';
+        refresh();
+        return;
+      }
 
-      req.then(function (d) {
-        // Partner who lacks the required readiness is saved as unverified and cannot onboard yet.
-        if (role === 'partner' && d && d.verified === false) {
+      // Partner readiness gate: if toolbox or knowledge checkbox is unchecked, persist cooldown restriction immediately.
+      if (role === 'partner' && (!body.has_tools || !body.knows_work_completely) && !isLocalTest) {
+        fetch(API + '/users/' + session.uuid + '/profile-setup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.accessToken },
+          body: JSON.stringify(body)
+        }).then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (d) {
+            if (!r.ok) throw new Error(d.message || 'Could not verify readiness.');
+            return d;
+          });
+        }).then(function () {
           submitting = false;
+          el.save.textContent = 'Submit & Continue to KYC';
+          refresh();
           showNotReady();
-          return;
-        }
-        var cardData = Object.assign({}, body, (d && d.card) || {}, {
-          username: (d && d.card && d.card.username) || session.username || 'member',
-          role: role,
-          category_name: (d && d.card && d.card.category_name) || ($('category_id') && $('category_id').selectedIndex >= 0 ? $('category_id').options[$('category_id').selectedIndex].text : ''),
-          ig_id: (d && d.card && d.card.ig_id) || session.ig_id || ('IG-' + String(session.uuid).slice(-6).toUpperCase()),
-          payment_status: (d && d.card && d.card.payment_status) || session.payment_status || 'unpaid',
-          address: (role === 'partner' && body.address) ? [body.address, body.city, body.state, body.pincode].filter(Boolean).join(', ') : ((d && d.card && d.card.address) || '')
+        }).catch(function (err) {
+          submitting = false;
+          el.error.textContent = err.message;
+          el.error.hidden = false;
+          el.save.textContent = 'Submit & Continue to KYC';
+          refresh();
         });
-        try {
-          session.profile = cardData;
-          session.payment_status = cardData.payment_status;
-          sessionStorage.setItem('ig_session', JSON.stringify(session));
-        } catch (err) {}
+        return;
+      }
+
+      if (role === 'partner' && (!body.has_tools || !body.knows_work_completely) && isLocalTest) {
         submitting = false;
         el.save.textContent = 'Submit & Continue to KYC';
         refresh();
-        showKycStep(cardData);
-      }).catch(function (err) {
-        submitting = false;
-        el.error.textContent = err.message; el.error.hidden = false;
-        el.save.textContent = 'Submit & Continue to KYC'; refresh();
+        showNotReady();
+        return;
+      }
+
+      var catName = ($('category_id') && $('category_id').selectedIndex >= 0 && $('category_id').options[$('category_id').selectedIndex])
+        ? $('category_id').options[$('category_id').selectedIndex].text
+        : '';
+      var cardData = Object.assign({}, body, {
+        user_uuid: session.uuid,
+        uuid: session.uuid,
+        username: session.username || 'member',
+        phone: session.phone || (session.profile && session.profile.phone) || '',
+        role: role,
+        age: ageCheck,
+        category_id: body.category_id ? Number(body.category_id) : null,
+        category_name: catName,
+        ig_id: session.ig_id || (session.profile && session.profile.ig_id) || ('IG-' + String(session.uuid).slice(-6).toUpperCase()),
+        payment_status: session.payment_status || 'unpaid',
+        address: body.address || ''
       });
+      try {
+        session.profile = cardData;
+        sessionStorage.setItem('ig_session', JSON.stringify(session));
+      } catch (err) {}
+      submitting = false;
+      el.save.textContent = 'Submit & Continue to KYC';
+      refresh();
+      showKycStep(cardData);
     }
 
     // Partner: coordinates are required; geocode the typed address if none was detected.
@@ -570,7 +600,8 @@
       if ($('bc-name')) $('bc-name').textContent = bName;
       if ($('bc-user')) $('bc-user').textContent = '@' + uName;
       if ($('bc-initial')) $('bc-initial').textContent = bName.charAt(0).toUpperCase();
-      if ($('bc-igid')) $('bc-igid').textContent = card.ig_id || ('IG-' + String((session && session.uuid) || '000').slice(-6).toUpperCase());
+      var igText = card.ig_id || ('IG-' + String((session && session.uuid) || '000').slice(-6).toUpperCase());
+      if ($('bc-igid')) $('bc-igid').textContent = card.reference_number ? (igText + ' · Ref: ' + card.reference_number) : igText;
       if ($('bc-role')) $('bc-role').textContent = r.charAt(0).toUpperCase() + r.slice(1);
       var isPartner = r === 'partner', isArch = r === 'architect', isSupplier = r === 'supplier';
       function row(id, on) { var n = $(id); if (n) n.style.display = on ? '' : 'none'; }
@@ -691,6 +722,7 @@
     // ---- Step 3: KYC Verification Page (Overview + Aadhaar Front/Back + Live Selfie + Request Callback) ----
     var kycCardData = null;
     var kycDocs = { front: '', back: '', selfie: '' };
+    var kycPaths = { front: '', back: '', selfie: '' };
     var kycBusy = { front: false, back: false, selfie: false, submit: false };
     var kycStream = null;
     var kycWired = false;
@@ -714,13 +746,14 @@
       btn.disabled = !ready;
     }
 
-    function setKycDocPreview(kind, url, hintText) {
+    function setKycDocPreview(kind, url, hintText, storagePath) {
       var imgId = kind === 'front' ? 'kyc-front-img' : kind === 'back' ? 'kyc-back-img' : 'kyc-selfie-img';
       var phId = kind === 'front' ? 'kyc-front-ph' : kind === 'back' ? 'kyc-back-ph' : 'kyc-selfie-ph';
       var cardId = kind === 'front' ? 'kyc-card-front' : kind === 'back' ? 'kyc-card-back' : 'kyc-card-selfie';
       var hintId = kind === 'front' ? 'kyc-front-hint' : kind === 'back' ? 'kyc-back-hint' : 'kyc-selfie-hint';
       var img = $(imgId), ph = $(phId), cardBox = $(cardId), hintEl = $(hintId);
       kycDocs[kind] = url || '';
+      if (storagePath !== undefined) kycPaths[kind] = storagePath || '';
       if (img) {
         if (url) { img.src = url; img.hidden = false; }
         else { img.removeAttribute('src'); img.hidden = true; }
@@ -798,9 +831,15 @@
         return;
       }
 
-      if (rec.aadhaar_front_url && !kycDocs.front) setKycDocPreview('front', rec.aadhaar_front_url, 'Aadhaar front loaded.');
-      if (rec.aadhaar_back_url && !kycDocs.back) setKycDocPreview('back', rec.aadhaar_back_url, 'Aadhaar back loaded.');
-      if (rec.selfie_url && !kycDocs.selfie) setKycDocPreview('selfie', rec.selfie_url, 'Current selfie loaded.');
+      if (rec.full_name) {
+        kycCardData = Object.assign({}, rec, kycCardData || {});
+        if (!kycCardData.full_name) kycCardData = rec;
+        renderKycOverview(Object.assign({}, kycCardData, rec));
+      }
+
+      if (rec.aadhaar_front_url && !kycDocs.front) setKycDocPreview('front', rec.aadhaar_front_url, 'Aadhaar front loaded.', rec.aadhaar_front_path || '');
+      if (rec.aadhaar_back_url && !kycDocs.back) setKycDocPreview('back', rec.aadhaar_back_url, 'Aadhaar back loaded.', rec.aadhaar_back_path || '');
+      if (rec.selfie_url && !kycDocs.selfie) setKycDocPreview('selfie', rec.selfie_url, 'Current selfie loaded.', rec.selfie_path || '');
 
       var st = rec.status || 'pending';
       box.hidden = false;
@@ -811,7 +850,20 @@
       }
 
       if (st === 'approved') {
-        if (txt) txt.textContent = 'Aapka KYC verify aur approve ho gaya hai! Ab aap Onboarding & Payment par proceed kar sakte hain.';
+        var refText = rec.reference_number ? (' Reference Number: ' + rec.reference_number + '.') : '';
+        if (txt) {
+          txt.textContent = rec.notification_message ||
+            ('Badhai ho! Aapka KYC verify aur approve ho gaya hai!' + refText + ' Ab aap Pay karke apna Dashboard khol sakte hain.');
+        }
+        try {
+          if (session) {
+            session.profile = Object.assign({}, session.profile || {}, kycCardData || {}, rec, {
+              verified: true,
+              kyc_status: 'approved'
+            });
+            sessionStorage.setItem('ig_session', JSON.stringify(session));
+          }
+        } catch (e) {}
         if (meetBox) meetBox.hidden = true;
         if (contBtn) contBtn.hidden = false;
         if (reqBtn) reqBtn.hidden = true;
@@ -862,22 +914,30 @@
       }
       kycBusy[kind] = true;
       updateKycSubmitState();
-      if (hintEl) hintEl.textContent = 'Preparing photo...';
+      if (hintEl) hintEl.textContent = 'Uploading temporary photo...';
+
+      var uploadKind = kind === 'front' ? 'kyc_front' : kind === 'back' ? 'kyc_back' : 'kyc_selfie';
+      var isRealRemote = session && session.accessToken && String(session.uuid || '').indexOf('test_') !== 0;
+
+      if (isRealRemote) {
+        uploadDoc(uploadKind, file).then(function (res) {
+          kycBusy[kind] = false;
+          setKycDocPreview(kind, res.url, kind === 'selfie' ? 'Selfie uploaded (temporary KYC).' : 'Photo uploaded (temporary KYC).', res.path);
+        }).catch(function (err) {
+          kycBusy[kind] = false;
+          if (hintEl) hintEl.textContent = (err && err.message) || 'Could not upload KYC photo. Please retry.';
+          updateKycSubmitState();
+        });
+        return;
+      }
 
       var compressP = window.IGKycStore
         ? window.IGKycStore.compressImage(file, 960, 0.75)
         : Promise.resolve(URL.createObjectURL(file));
 
       compressP.then(function (dataUrl) {
-        // Also attempt remote upload when real backend session exists; fall back to compressed dataUrl if endpoint rejects custom kind
-        return upload('sample', file).then(function (remoteUrl) {
-          return remoteUrl || dataUrl;
-        }).catch(function () {
-          return dataUrl;
-        });
-      }).then(function (finalUrl) {
         kycBusy[kind] = false;
-        setKycDocPreview(kind, finalUrl, kind === 'selfie' ? 'Selfie ready.' : 'Photo uploaded & ready.');
+        setKycDocPreview(kind, dataUrl, kind === 'selfie' ? 'Selfie ready.' : 'Photo uploaded & ready.', '');
       }).catch(function (err) {
         kycBusy[kind] = false;
         if (hintEl) hintEl.textContent = (err && err.message) || 'Could not process image.';
@@ -965,8 +1025,29 @@
           ctx.scale(-1, 1);
           ctx.drawImage(vid, 0, 0, canvas.width, canvas.height);
           stopKycCamera();
-          var dataUrl = canvas.toDataURL('image/jpeg', 0.78);
-          setKycDocPreview('selfie', dataUrl, 'Current selfie captured.');
+          var dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+          var isRealRemote = session && session.accessToken && String(session.uuid || '').indexOf('test_') !== 0;
+          if (!isRealRemote || !canvas.toBlob) {
+            setKycDocPreview('selfie', dataUrl, 'Current selfie captured.', '');
+            return;
+          }
+          kycBusy.selfie = true;
+          updateKycSubmitState();
+          if ($('kyc-selfie-hint')) $('kyc-selfie-hint').textContent = 'Uploading temporary selfie...';
+          canvas.toBlob(function (blob) {
+            if (!blob) {
+              kycBusy.selfie = false;
+              setKycDocPreview('selfie', dataUrl, 'Current selfie captured.', '');
+              return;
+            }
+            uploadDoc('kyc_selfie', blob).then(function (res) {
+              kycBusy.selfie = false;
+              setKycDocPreview('selfie', res.url, 'Selfie uploaded (temporary KYC).', res.path);
+            }).catch(function () {
+              kycBusy.selfie = false;
+              setKycDocPreview('selfie', dataUrl, 'Current selfie captured.', '');
+            });
+          }, 'image/jpeg', 0.8);
         });
       }
 
@@ -1006,10 +1087,13 @@
             date_of_birth: c.date_of_birth || '',
             age: age,
             business_name: c.business_name || '',
+            category_id: c.category_id ? Number(c.category_id) : null,
             category_name: c.category_name || '',
             skill_level: c.skill_level || '',
             has_team: !!c.has_team,
             team_members_count: c.team_members_count || 0,
+            has_tools: !!c.has_tools,
+            knows_work_completely: !!c.knows_work_completely,
             experience_years: c.experience_years != null ? c.experience_years : null,
             courses_completed: c.courses_completed || c.education || '',
             design_software: c.design_software || '',
@@ -1018,11 +1102,16 @@
             city: c.city || '',
             state: c.state || '',
             pincode: c.pincode || '',
+            latitude: c.latitude != null ? c.latitude : null,
+            longitude: c.longitude != null ? c.longitude : null,
             profile_photo_url: c.profile_photo_url || '',
             banner_url: c.banner_url || '',
             aadhaar_front_url: kycDocs.front,
             aadhaar_back_url: kycDocs.back,
-            selfie_url: kycDocs.selfie
+            selfie_url: kycDocs.selfie,
+            aadhaar_front_path: kycPaths.front || '',
+            aadhaar_back_path: kycPaths.back || '',
+            selfie_path: kycPaths.selfie || ''
           };
 
           window.IGKycStore.submitRequest(payload, session && session.accessToken)
