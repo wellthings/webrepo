@@ -10,19 +10,19 @@
   var TOTAL_QUOTE_CATEGORIES = 13;
   var ORDER_STATUSES = ['new', 'contacted', 'closed'];
   var SECTION_META = {
-    orders: { title: 'Orders', sub: 'Client details, units, Assign & Merge Combo Assign' },
+    orders: { title: 'Orders', sub: 'New incoming unassigned orders ready for assignment' },
     busy: { title: 'Busy Users', sub: 'Partners & Architects currently handling an active order' },
     architect: { title: 'Architects', sub: 'Registered architects filtered separately' },
     partner: { title: 'Partners', sub: 'Registered partners and private skill samples' },
     supplier: { title: 'Suppliers', sub: 'Registered material suppliers' },
     carts: { title: 'Live Carts', sub: 'Items currently in client carts before checkout' },
-    'under-process': { title: 'Under Process', sub: 'Orders currently under processing' },
     complete: { title: 'Complete', sub: 'Completed orders and handovers' },
     cancelled: { title: 'Cancelled', sub: 'Cancelled orders record' },
-    decline: { title: 'Decline', sub: 'Declined assignments and requests' },
+    decline: { title: 'Decline', sub: 'Declined assignments ready for re-assignment' },
     si: { title: 'SI', sub: 'Site Inspection records' },
     'si-creation': { title: 'SI Creation', sub: 'Create and manage Site Inspections' },
-    verification: { title: 'Verification', sub: 'Partner, Architect & Document verification' }
+    verification: { title: 'Verification', sub: 'Partner, Architect & Document verification' },
+    enquiry: { title: 'Enquiry', sub: 'Incoming enquiries and contact requests' }
   };
   var $ = function (id) { return document.getElementById(id); };
 
@@ -222,9 +222,7 @@
   var usersEl = $('panel-users');
   var cartsEl = $('panel-carts');
   var stageEl = $('panel-stage');
-  var filterOrdersBox = $('ad-filters-orders');
   var filterUsersBox = $('ad-filters-users');
-  var fltOrderStatus = $('flt-order-status');
   var fltOnline = $('flt-online-only');
   var secTitle = $('ad-section-title');
   var secSub = $('ad-section-sub');
@@ -561,7 +559,7 @@
     }).then(function (d) {
       delete mergedByOrder[order.id];
       say(d.message || ('Assigned to ' + (d.assigned_to || 'Partner/Architect') + '.'));
-      return Promise.all([load('orders'), refreshDrawerCounts()]);
+      return Promise.all([load(currentSection), refreshDrawerCounts()]);
     });
   }
 
@@ -1077,11 +1075,78 @@
     rows.forEach(function (r) { target.appendChild(build(r)); });
   }
 
-  function renderFilteredOrders() {
-    var st = fltOrderStatus ? fltOrderStatus.value : 'all';
-    var filtered = st === 'all' ? cachedOrders : cachedOrders.filter(function (o) { return o.status === st; });
-    render(ordersEl, filtered, orderCard, st === 'all' ? 'No orders yet.' : 'No ' + st + ' orders.');
-    say(filtered.length + ' order(s) shown · ' + assignablePros.length + ' free member(s) available.');
+  function hasActiveAssignment(a) {
+    return !!(a && a.partner_id && a.status !== 'cancelled' && a.status !== 'unassigned' && a.status !== 'declined');
+  }
+
+  function isAssignmentDeclined(a) {
+    if (!a) return false;
+    if (a.status === 'declined') return true;
+    if (a.last_declined && (!a.partner_id || a.status === 'unassigned' || a.status === 'cancelled')) return true;
+    return false;
+  }
+
+  function categorizeOrders(orders) {
+    var incoming = [];
+    var complete = [];
+    var cancelled = [];
+    var decline = [];
+
+    (orders || []).forEach(function (o) {
+      if (!o) return;
+      if (o.status === 'cancelled' || o.cancelled_by_client) {
+        cancelled.push(o);
+        return;
+      }
+      if (o.status === 'closed' || o.status === 'completed') {
+        complete.push(o);
+        return;
+      }
+
+      var assigns = Array.isArray(o.order_assignments) ? o.order_assignments : [];
+      if (o.status === 'declined' || assigns.some(isAssignmentDeclined)) {
+        decline.push(o);
+        return;
+      }
+
+      var items = Array.isArray(o.order_items) ? o.order_items : [];
+      var assignById = {};
+      assigns.forEach(function (a) { if (a && a.id) assignById[a.id] = a; });
+
+      var hasActiveAny = assigns.some(hasActiveAssignment);
+      var hasUnassignedUnit = false;
+      if (items.length) {
+        hasUnassignedUnit = items.some(function (item) {
+          var a = item.assignment_id && assignById[item.assignment_id];
+          if (!a) {
+            a = assigns.find(function (cand) {
+              return hasActiveAssignment(cand) && cand.work_type === item.work_type;
+            }) || null;
+          }
+          return !hasActiveAssignment(a);
+        });
+      } else {
+        hasUnassignedUnit = !hasActiveAny;
+      }
+
+      if ((o.status === 'new' || !o.status) && hasUnassignedUnit) {
+        incoming.push(o);
+      }
+    });
+
+    return {
+      orders: incoming,
+      complete: complete,
+      cancelled: cancelled,
+      decline: decline
+    };
+  }
+
+  function applyOrderCounts(grouped) {
+    setCount('cnt-orders', grouped.orders.length);
+    setCount('cnt-complete', grouped.complete.length);
+    setCount('cnt-cancelled', grouped.cancelled.length);
+    setCount('cnt-decline', grouped.decline.length);
   }
 
   function setCount(id, val) {
@@ -1091,6 +1156,10 @@
 
   function refreshDrawerCounts() {
     return Promise.all([
+      api('/admin/orders').then(function (d) {
+        cachedOrders = d.data || [];
+        applyOrderCounts(categorizeOrders(cachedOrders));
+      }).catch(function () { return null; }),
       api('/admin/users?online=false').then(function (d) {
         var list = d.data || [];
         setCount('cnt-architect', list.filter(function (u) { return u.role === 'architect'; }).length);
@@ -1136,37 +1205,23 @@
         }).catch(function (e) { say(e.message, true); });
     }
 
-    if (section === 'orders' || section === 'under-process' || section === 'complete' || section === 'cancelled' || section === 'decline') {
+    if (section === 'orders' || section === 'complete' || section === 'cancelled' || section === 'decline') {
       return fetchAssignablePool().then(function () {
         return api('/admin/orders');
       }).then(function (d) {
         cachedOrders = d.data || [];
-        var upList = cachedOrders.filter(function (o) { return o.status === 'new' || o.status === 'in_progress'; });
-        var compList = cachedOrders.filter(function (o) { return o.status === 'closed' || o.status === 'completed'; });
-        var cancList = cachedOrders.filter(function (o) { return o.status === 'cancelled' || o.cancelled_by_client; });
-        var decList = cachedOrders.filter(function (o) {
-          var assigns = Array.isArray(o.order_assignments) ? o.order_assignments : [];
-          return assigns.some(function (a) { return a && (a.last_declined || a.status === 'declined'); });
-        });
-        setCount('cnt-orders', cachedOrders.length);
-        setCount('cnt-under-process', upList.length);
-        setCount('cnt-complete', compList.length);
-        setCount('cnt-cancelled', cancList.length);
-        setCount('cnt-decline', decList.length);
+        var grouped = categorizeOrders(cachedOrders);
+        applyOrderCounts(grouped);
 
-        var list = cachedOrders;
-        var emptyMsg = 'No orders found.';
-        if (section === 'under-process') { list = upList; emptyMsg = 'No under process orders.'; }
-        else if (section === 'complete') { list = compList; emptyMsg = 'No completed orders.'; }
-        else if (section === 'cancelled') { list = cancList; emptyMsg = 'No cancelled orders.'; }
-        else if (section === 'decline') { list = decList; emptyMsg = 'No declined orders or assignments.'; }
-        else {
-          var st = fltOrderStatus ? fltOrderStatus.value : 'all';
-          list = st === 'all' ? cachedOrders : cachedOrders.filter(function (o) { return o.status === st; });
-          emptyMsg = st === 'all' ? 'No orders yet.' : 'No ' + st + ' orders.';
-        }
+        var list = grouped.orders;
+        var emptyMsg = 'No new unassigned orders right now.';
+        if (section === 'complete') { list = grouped.complete; emptyMsg = 'No completed orders.'; }
+        else if (section === 'cancelled') { list = grouped.cancelled; emptyMsg = 'No cancelled orders.'; }
+        else if (section === 'decline') { list = grouped.decline; emptyMsg = 'No declined orders or assignments.'; }
+
         render(ordersEl, list, orderCard, emptyMsg);
-        say(list.length + ' order(s) shown in ' + (SECTION_META[section] ? SECTION_META[section].title : section) + '.');
+        say(list.length + ' order(s) shown in ' + (SECTION_META[section] ? SECTION_META[section].title : section) +
+          (section === 'orders' || section === 'decline' ? ' · ' + assignablePros.length + ' free member(s) available.' : '.'));
       }).catch(function (e) { say(e.message, true); });
     }
 
@@ -1200,14 +1255,13 @@
     secSub.textContent = meta.sub;
 
     var isUsers = section === 'busy' || section === 'architect' || section === 'partner' || section === 'supplier';
-    var isOrdersSection = section === 'orders' || section === 'under-process' || section === 'complete' || section === 'cancelled' || section === 'decline';
+    var isOrdersSection = section === 'orders' || section === 'complete' || section === 'cancelled' || section === 'decline';
     var isKnown = isOrdersSection || isUsers || section === 'carts';
     ordersEl.hidden = !isOrdersSection;
     usersEl.hidden = !isUsers;
     cartsEl.hidden = section !== 'carts';
     if (stageEl) stageEl.hidden = isKnown;
-    filterOrdersBox.hidden = section !== 'orders';
-    filterUsersBox.hidden = !(section === 'architect' || section === 'partner' || section === 'supplier');
+    if (filterUsersBox) filterUsersBox.hidden = !(section === 'architect' || section === 'partner' || section === 'supplier');
 
     if (isMobile()) closeMobileDrawer();
     load(section);
@@ -1224,7 +1278,6 @@
     refreshDrawerCounts();
   });
 
-  if (fltOrderStatus) fltOrderStatus.addEventListener('change', renderFilteredOrders);
   if (fltOnline) fltOnline.addEventListener('change', function () { load(currentSection); });
 
   $('ad-logout').addEventListener('click', function () {
