@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Interagood | Custom Interior Planning, Verified Partners &amp; Suppliers</title>
+  <meta name="description" content="Custom interior planning, verified home-service partners, and supplier catalog by Wellthings.">
+  <meta property="og:title" content="Interagood | Custom Interior Planning, Verified Partners &amp; Suppliers">
+  <meta property="og:description" content="Custom interior planning, verified home-service partners, and supplier catalog by Wellthings.">
+  <meta property="og:image" content="assets/logo-square.png">
+  <meta name="theme-color" content="#0b1f3a">
+  <script>
+    try { localStorage.removeItem('ig_client'); } catch (e) {}
+  </script>
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=20261216cart-step">
+  <link rel="stylesheet" href="shop.css?v=20261216quote-worktype-btn">
+</head>
+<body class="home">
+  <div class="top-fixed" id="top-fixed">
+    <div class="top-upper" id="top-upper">
+      <header class="nav">
+        <div class="container nav-inner">
+          <a class="brand brand-stroke" href="index.html" aria-label="Interagood home"><span class="brand-name">Interagood</span></a>
+        </div>
+      </header>
+
+      <div class="category-banner" id="category-banner" aria-label="Service categories">
+        <div class="banner-track" id="banner-track"></div>
+      </div>
+    </div>
+  </div>
+
+  <main>
+    <section class="hero">
+      <div class="container hero-inner">
+        <div class="hero-text">
+          <span class="hero-kicker">Interiors, made personal</span>
+          <h1>Design your home your way<br><strong>no brokerage, clear budget.</strong></h1>
+          <p>Get a quote, a transparent budget and verified partners to build the space you actually want.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#marketplace" data-open-custom-service>Get Quote</a>
+            <a class="btn ghost" href="#services" style="border-color:rgba(255,255,255,0.55);color:#fff;">Explore services</a>
+          </div>
+          <div class="hero-trust">
+            <span>★ 4.9</span><span>1,000+ homes</span><span>✓ Verified partners</span><span>₹ Transparent pricing</span>
+          </div>
+        </div>
+        <div class="hero-visual" id="client-signup">
+          <div class="ca-card ca-signed-card" id="ca-signedin-card" hidden>
+            <span class="ca-kicker">Your Account</span>
+            <h3 id="ca-who-name">Welcome</h3>
+            <p class="ca-signed-meta" id="ca-who-meta"></p>
+            <div class="ca-signed-actions">
+              <a class="btn btn-primary" href="client-dashboard.html">Open Control Panel</a>
+              <button type="button" class="ca-logout-link" id="ca-logout-btn">Log Out</button>
+            </div>
+          </div>
+
+          <div class="ca-card" id="ca-forms-card">
+            <div class="ca-tabs" role="tablist" aria-label="Authentication mode">
+              <button type="button" class="ca-tab active" data-ca-mode="signup" role="tab" aria-selected="true">Sign Up</button>
+              <button type="button" class="ca-tab" data-ca-mode="login" role="tab" aria-selected="false">Login</button>
+            </div>
+
+            <form id="ca-signup-form" class="ca-form" novalidate>
+              <div>
+                <label for="ca-name">Full Name</label>
+                <input id="ca-name" type="text" autocomplete="name" maxlength="80" placeholder="Enter your full name">
+              </div>
+              <div>
+                <label for="ca-phone">Mobile Number</label>
+                <input id="ca-phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="10 digit mobile number">
+              </div>
+              <div>
+                <label for="ca-location">Your Location / Site Address</label>
+                <div class="ca-loc-wrap">
+                  <span class="ca-loc-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                  </span>
+                  <input id="ca-location" type="text" autocomplete="off" maxlength="220" placeholder="Search city, area, road">
+                  <button type="button" class="ca-loc-clear" id="ca-loc-clear" hidden aria-label="Clear address">&times;</button>
+                  <div class="ca-loc-suggestions" id="ca-loc-suggestions" hidden role="listbox" aria-label="Address suggestions"></div>
+                </div>
+                <button type="button" class="ca-loc-btn" id="ca-use-loc">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="7"/></svg>
+                  <span>Use my current location</span>
+                </button>
+              </div>
+              <p class="ca-msg" id="ca-signup-msg" role="alert"></p>
+              <div class="ca-terms-row">
+                <input id="ca-terms-check" type="checkbox" class="ca-terms-check" aria-label="Accept terms and conditions and privacy policy">
+                <span class="ca-terms-text">
+                  <button type="button" class="ca-terms-link" data-legal-doc="terms">terms&amp;conditions</button>
+                  <label for="ca-terms-check" class="ca-terms-and">and</label>
+                  <button type="button" class="ca-terms-link" data-legal-doc="privacy">privacy policy</button>
+                </span>
+              </div>
+              <p class="ca-convenience">Sign up for your convenience</p>
+              <button type="submit" class="btn btn-primary" id="ca-signup-submit" style="width:100%;" disabled>Create your control panel</button>
+            </form>
+
+            <form id="ca-login-form" class="ca-form" hidden novalidate>
+              <div>
+                <label for="cl-phone">Registered Mobile Number</label>
+                <input id="cl-phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="10 digit mobile number">
+              </div>
+              <p class="ca-msg" id="ca-login-msg" role="alert"></p>
+              <button type="submit" class="btn btn-primary" id="ca-login-submit" style="width:100%;">Login</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="services" class="services">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">What you need</span>
+          <h2>Services built for your space</h2>
+          <p>Pick a service, see verified partners near you and start your project.</p>
+        </div>
+        <div class="service-grid" id="service-grid"></div>
+      </div>
+    </section>
+
+    <section id="marketplace" class="mkt-section">
+      <div class="container">
+        <div class="section-head" style="margin-bottom:24px;">
+          <span class="eyebrow">Live Marketplace</span>
+          <h2>Work Modules &amp; Architect Products</h2>
+          <p>Explore real work samples from verified Partners &amp; Architects modeled for your home, or check Products posted by Architects.</p>
+        </div>
+
+        <div class="mkt-tabs" role="tablist" aria-label="Marketplace view">
+          <button type="button" class="mkt-tab active" data-mkt-tab="catalog" role="tab" aria-selected="true">Work Modules</button>
+          <button type="button" class="mkt-tab" data-mkt-tab="products" role="tab" aria-selected="false">Products</button>
+        </div>
+
+        <div id="mkt-panel-catalog" class="mkt-panel">
+          <div class="ws-block">
+            <div class="browse-head">
+              <div>
+                <h3 style="margin:0;">Partner &amp; Architect Work Samples</h3>
+                <p id="ws-sub" style="margin:2px 0 0;color:var(--muted);font-size:0.86rem;">Real uploaded work modeled for booking — choose New or Repairing and add to your cart.</p>
+              </div>
+              <button type="button" class="btn-clear-filter" id="ws-clear-filter" hidden>Show all categories</button>
+            </div>
+            <div class="ws-grid" id="work-samples-grid"></div>
+            <div class="mkt-empty" id="work-samples-empty" hidden>No partner or architect work samples uploaded yet for this filter.</div>
+          </div>
+
+          <div class="browse-head" style="margin-top:28px;">
+            <div><h3 id="browse-title" style="margin:0;">Book by Work Module</h3><p id="browse-sub" style="margin:2px 0 0;color:var(--muted);font-size:0.86rem;">Pick a standard module, choose New or Repairing and add to your cart.</p></div>
+            <div class="swiper-nav"><button type="button" data-swipe="prev" aria-label="Previous">&#8249;</button><button type="button" data-swipe="next" aria-label="Next">&#8250;</button></div>
+          </div>
+          <div class="swiper" id="browse-strip"></div>
+          <p class="browse-empty" id="browse-empty" hidden>No matching work found.</p>
+        </div>
+
+        <div id="mkt-panel-products" class="mkt-panel" hidden>
+          <div class="browse-head" style="margin-bottom:14px;">
+            <div>
+              <h3 style="margin:0;">Architect Products</h3>
+              <p style="margin:2px 0 0;color:var(--muted);font-size:0.86rem;">Material-included designs and products posted directly by verified Architects.</p>
+            </div>
+          </div>
+          <div class="arch-grid" id="arch-posts-grid"></div>
+          <div class="mkt-empty" id="arch-posts-empty" hidden>No architect products posted yet. Check Work Modules or Supplier Showcase below.</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="supplier-showcase" class="sup-showcase-section">
+      <div class="container">
+        <div class="section-head" style="margin-bottom:22px;">
+          <span class="eyebrow">Verified Material Suppliers</span>
+          <h2>Supplier Products &amp; Samples</h2>
+          <p>Real materials, products, and work samples uploaded and posted by verified Interagood Suppliers.</p>
+        </div>
+        <div class="sup-filter-row" role="tablist" aria-label="Supplier filter">
+          <button type="button" class="sup-filter-btn active" data-sup-filter="all" role="tab" aria-selected="true">All <span id="sup-count-all"></span></button>
+          <button type="button" class="sup-filter-btn" data-sup-filter="product" role="tab" aria-selected="false">Products <span id="sup-count-prod"></span></button>
+          <button type="button" class="sup-filter-btn" data-sup-filter="sample" role="tab" aria-selected="false">Samples <span id="sup-count-smp"></span></button>
+        </div>
+        <div class="amz-grid" id="supplier-showcase-grid"></div>
+        <div class="mkt-empty" id="supplier-showcase-empty" hidden>No supplier products or samples posted yet.</div>
+      </div>
+    </section>
+
+    <section class="how-it-works alt">
+      <div class="container">
+        <div class="section-head center">
+          <span class="eyebrow">How it works</span>
+          <h2>From idea to finished space</h2>
+        </div>
+        <div class="steps-grid">
+          <div class="step-card">
+            <span class="step-num">01</span>
+            <h3>Tell us your need</h3>
+            <p>Choose your service and share your address.</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">02</span>
+            <h3>Free site visit</h3>
+            <p>A verified partner visits and plans with you.</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">03</span>
+            <h3>Clear budget</h3>
+            <p>Get a transparent quote with no hidden charges.</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">04</span>
+            <h3>Work begins</h3>
+            <p>Skilled partners build your space on time.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="trust">
+      <div class="container">
+        <div class="section-head center">
+          <span class="eyebrow">Trusted by homeowners</span>
+          <h2>Good people. Clear work. Better spaces.</h2>
+        </div>
+        <div class="trust-stats">
+          <div class="stat"><strong>1,000+</strong><span>Homes delivered</span></div>
+          <div class="stat"><strong>95%</strong><span>Customers return</span></div>
+          <div class="stat"><strong>✓ Verified</strong><span>Skilled partners</span></div>
+          <div class="stat"><strong>₹ Zero</strong><span>Brokerage fee</span></div>
+        </div>
+        <div class="trust-grid">
+          <article class="trust-card"><span class="trust-icon">★</span><h3>Honest client reviews</h3><p>Real feedback and ratings help you choose with confidence.</p></article>
+          <article class="trust-card"><span class="trust-icon">⌂</span><h3>1,000+ professionals</h3><p>Explore designers and experienced specialists.</p></article>
+          <article class="trust-card"><span class="trust-icon">◎</span><h3>Growing city coverage</h3><p>Discover interior services and suppliers in more cities.</p></article>
+          <article class="trust-card"><span class="trust-icon">✓</span><h3>Skilled, verified partners</h3><p>Find experienced professionals for work that matters.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="property-services">
+      <div class="container">
+        <div class="section-head center">
+          <span class="eyebrow">Designed for every space</span>
+          <h2>Premium interiors for every property</h2>
+          <p>From a family home to a busy commercial space, choose the environment and get the right team for it.</p>
+        </div>
+        <div class="property-grid">
+          <article class="property-card"><img src="assets/property-hotel-warm.png" alt="Illustration of a hotel"><div class="property-overlay"><div class="property-copy"><span>Luxury &amp; hospitality</span><h3>Hotels</h3><p>Guest rooms, lobby, dining and complete hotel interiors.</p></div><button class="property-quote" type="button" data-open-custom-service>Get Quote</button></div></article>
+          <article class="property-card"><img src="assets/property-restaurant-warm.png" alt="Illustration of a restaurant"><div class="property-overlay"><div class="property-copy"><span>Dining experience</span><h3>Restaurants</h3><p>Ambience, seating, kitchen flow and branded interiors.</p></div><button class="property-quote" type="button" data-open-custom-service>Get Quote</button></div></article>
+          <article class="property-card featured"><img src="assets/property-home-warm.png" alt="Illustration of a home"><div class="property-overlay"><div class="property-copy"><span>Living, comfort &amp; style</span><h3>Homes</h3><p>Complete home interiors designed around your family.</p></div><button class="property-quote" type="button" data-open-custom-service>Get Quote</button></div></article>
+          <article class="property-card"><img src="assets/property-office-warm.png" alt="Illustration of an office"><div class="property-overlay"><div class="property-copy"><span>Modern workplaces</span><h3>Offices</h3><p>Workstations, cabins, meeting rooms and reception.</p></div><button class="property-quote" type="button" data-open-custom-service>Get Quote</button></div></article>
+          <article class="property-card"><img src="assets/property-shop-warm.png" alt="Illustration of a shop"><div class="property-overlay"><div class="property-copy"><span>Retail &amp; commerce</span><h3>Shops</h3><p>Display planning, counters, storage and customer flow.</p></div><button class="property-quote" type="button" data-open-custom-service>Get Quote</button></div></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta">
+      <div class="container cta-inner">
+        <div>
+          <h2>Ready to start your interior?</h2>
+          <p>Get a quote today and get a clear budget for your space.</p>
+        </div>
+        <a class="btn btn-primary" href="#services" data-open-custom-service>Get Quote</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="foot-grid">
+        <div class="foot-about">
+          <a class="brand brand-footer" href="index.html" aria-label="Interagood home"><span class="brand-name">Interagood</span></a>
+          <p>Interagood brings clients, skilled partners and trusted suppliers together for better interior projects.</p>
+          <p><strong>Business:</strong> <span data-company>Wellthings</span></p>
+          <p data-address-row><strong>Location:</strong> <span data-address></span></p>
+        </div>
+        <div>
+          <h4>Follow us</h4>
+          <ul class="social-list">
+            <li><a data-social="instagram" style="--c:#e1306c"><i>&#128247;</i>Instagram</a></li>
+            <li><a data-social="facebook" style="--c:#1877f2"><i>&#128205;</i>Facebook</a></li>
+            <li><a data-social="youtube" style="--c:#ff0000"><i>&#9654;</i>YouTube</a></li>
+            <li><a data-social="linkedin" style="--c:#0a66c2"><i>&#128188;</i>LinkedIn</a></li>
+            <li><a data-social="whatsapp" style="--c:#25d366"><i>&#128172;</i>WhatsApp</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Information</h4>
+          <ul>
+            <li><a href="privacy.html">Privacy Policy</a></li>
+            <li><a href="terms.html">Terms &amp; Conditions</a></li>
+            <li><a href="refund.html">Refund &amp; Cancellation</a></li>
+            <li><a href="shipping.html">Service Delivery</a></li>
+            <li><a href="partner-program.html">Interagood Partner Program</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="copy">
+        <span>&copy; <span data-year>2026</span> Interagood, a product of <span data-company>Wellthings</span>. All rights reserved.</span>
+        <span><a data-email href="mailto:support@interagood.in">support@interagood.in</a></span>
+      </div>
+    </div>
+  </footer>
+
+  <div class="ca-legal-backdrop" id="ca-legal-modal" hidden role="dialog" aria-modal="true" aria-labelledby="ca-legal-title">
+    <div class="ca-legal-dialog">
+      <div class="ca-legal-head">
+        <div>
+          <span class="ca-legal-badge">Interagood Legal</span>
+          <h3 id="ca-legal-title">Terms &amp; Conditions</h3>
+        </div>
+        <button type="button" class="ca-legal-close" id="ca-legal-close" aria-label="Close">&times;</button>
+      </div>
+      <div class="ca-legal-body" id="ca-legal-body"></div>
+      <div class="ca-legal-foot">
+        <button type="button" class="btn btn-primary" id="ca-legal-done">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <button type="button" id="home-floating-quote" class="home-floating-quote" data-open-custom-service>Get Quote</button>
+
+  <script src="config.js?v=20261208a"></script>
+  <script src="catalog.js?v=20261117a"></script>
+  <script src="geo.js?v=2"></script>
+  <script src="pwa.js?v=20261215c"></script>
+  <script src="cart.js?v=20261216quote-worktype-btn"></script>
+  <script src="client-auth.js?v=20261216quote-panel-only"></script>
+  <script src="app.js?v=20261106-a"></script>
+  <script src="browse.js?v=20261216no-quote-budget"></script>
+  <script src="gallery.js?v=20261117f"></script>
+</body>
+</html>

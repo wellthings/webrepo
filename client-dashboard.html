@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Client Control Panel | Interagood</title>
+  <meta name="description" content="Manage your home interior services, browse live marketplace work modules, track partner orders, cart, profile and e-agreement inside your Interagood control panel.">
+  <meta name="theme-color" content="#0a192f">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=20261216propertyquote">
+  <link rel="stylesheet" href="shop.css?v=20261216quote-worktype-btn">
+  <style>
+    :root {
+      --navy: #0a192f;
+      --navy-2: #122645;
+      --orange: #f77f00;
+      --orange-dark: #c96500;
+      --orange-soft: #fff4e5;
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --green: #16a34a;
+      --amber: #d97706;
+      --red: #dc2626;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body.cd-body {
+      margin: 0;
+      font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      line-height: 1.55;
+    }
+
+    /* App Shell: collapsible navigation drawer + fluid responsive workspace + persistent bottom bar */
+    .cd-shell {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    .cd-sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      width: min(280px, 84vw);
+      z-index: 70;
+      background: #0b1f3a;
+      color: #e2e8f0;
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 20px 14px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      overflow-y: auto;
+      transform: translateX(-105%);
+      visibility: hidden;
+      transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.24s;
+      box-shadow: 12px 0 36px rgba(10, 25, 47, 0.32);
+    }
+    .cd-sidebar.open {
+      transform: translateX(0);
+      visibility: visible;
+    }
+    .cd-brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 8px;
+      border: 0;
+      background: transparent;
+      font: inherit;
+      font-size: 1.3rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--orange);
+      cursor: pointer;
+      text-align: left;
+      white-space: nowrap;
+    }
+    .cd-brand small {
+      display: block;
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #94a3b8;
+    }
+    .cd-side-close {
+      display: inline-grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      flex: none;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 1.3rem;
+      line-height: 1;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .cd-side-close:hover { background: rgba(255, 255, 255, 0.16); }
+    .cd-side-nav {
+      display: grid;
+      gap: 6px;
+    }
+    .cd-nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 12px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: #cbd5e1;
+      font: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.16s, color 0.16s;
+    }
+    .cd-nav-btn:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+    .cd-nav-btn.active { background: var(--orange); color: #fff; font-weight: 700; }
+    .cd-nav-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+    .cd-nav-count {
+      margin-left: auto;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      font-size: 0.74rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-variant-numeric: tabular-nums;
+    }
+    .cd-nav-count[hidden] { display: none; }
+    .cd-nav-btn.active .cd-nav-count { background: rgba(11, 31, 58, 0.25); }
+    .cd-side-foot {
+      margin-top: auto;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      display: grid;
+      gap: 8px;
+    }
+    .cd-logout-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 9px 14px;
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      border-radius: 10px;
+      background: rgba(220, 38, 38, 0.16);
+      color: #fecaca;
+      font: inherit;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+    }
+    .cd-logout-btn:hover { background: rgba(220, 38, 38, 0.28); color: #fff; }
+    .cd-logout-btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .cd-panel .cd-logout-btn {
+      background: #fef2f2;
+      color: #b91c1c;
+      border-color: #fecaca;
+      width: auto;
+    }
+    .cd-panel .cd-logout-btn:hover { background: #fee2e2; color: #991b1b; }
+
+    .cd-side-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 65;
+      background: rgba(10, 25, 47, 0.56);
+    }
+    .cd-side-backdrop.open { display: block; }
+
+    /* Workspace */
+    .cd-workspace {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      flex: 1;
+      overflow-x: clip;
+      padding-bottom: 66px;
+    }
+    .cd-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line);
+      padding: 10px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      min-height: 58px;
+    }
+    .cd-top-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .cd-menu-btn {
+      display: inline-flex;
+      width: 40px;
+      height: 40px;
+      flex: none;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--navy);
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .cd-menu-btn:hover { background: #f8fafc; border-color: #cbd5e1; }
+    .cd-menu-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; }
+    .cd-crumb {
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .cd-top-title {
+      margin: 0;
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: var(--navy);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .cd-user-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #f8fafc;
+      color: var(--navy);
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      max-width: 250px;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .cd-user-chip span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .cd-user-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      flex: none;
+    }
+
+    .cd-main {
+      width: 100%;
+      min-width: 0;
+      flex: 1;
+    }
+
+    /* Full website Home View inside Control Panel */
+    #cd-home-view { width: 100%; }
+    #cd-home-view .hero-inner {
+      grid-template-columns: 1fr;
+      padding: 46px 0;
+      max-width: 780px;
+    }
+    #cd-home-view .hero h1 { font-size: clamp(1.9rem, 4vw, 3rem); }
+    #cd-home-view footer { background: #07152a; color: #b8c4d6; }
+
+    /* Control Panel Tab View (Orders / Cart / Profile / Agreement) */
+    #cd-tab-view {
+      max-width: 1080px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 22px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .cd-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 42px;
+      padding: 9px 18px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      font: inherit;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background 0.16s, transform 0.16s;
+    }
+    .cd-btn:active { transform: scale(0.98); }
+    .cd-btn.primary { background: var(--orange); color: #fff; }
+    .cd-btn.primary:hover { background: var(--orange-dark); }
+    .cd-btn.secondary { background: var(--surface); border-color: var(--line); color: var(--navy); }
+    .cd-btn.secondary:hover { background: #f8fafc; border-color: #cbd5e1; }
+    .cd-btn:disabled { opacity: 0.55; cursor: default; transform: none; }
+
+    .cd-panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 20px;
+      display: grid;
+      gap: 16px;
+    }
+    .cd-panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .cd-panel-head h2 { margin: 0; font-size: 1.08rem; font-weight: 800; color: var(--navy); }
+    .cd-panel-sub { font-size: 0.82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+    .cd-segs {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 4px;
+      background: #f1f5f9;
+      border-radius: 10px;
+    }
+    .cd-seg-btn {
+      min-height: 36px;
+      padding: 6px 12px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: #475569;
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .cd-seg-btn.active { background: var(--surface); color: var(--navy); box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08); }
+
+    .cd-list { display: grid; gap: 12px; }
+    .cd-order-row {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+      display: grid;
+      gap: 10px;
+      background: var(--surface);
+    }
+    .cd-order-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .cd-order-id { font-size: 0.98rem; font-weight: 800; color: var(--navy); font-variant-numeric: tabular-nums; }
+    .cd-order-meta { font-size: 0.82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .cd-status-txt { font-size: 0.82rem; font-weight: 700; }
+    .cd-status-txt.st-new { color: var(--amber); }
+    .cd-status-txt.st-contacted { color: #0284c7; }
+    .cd-status-txt.st-closed { color: var(--green); }
+    .cd-status-txt.st-cancelled { color: var(--red); }
+
+    .cd-items-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    .cd-items-table th {
+      text-align: left;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--muted);
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--line);
+    }
+    .cd-items-table td { padding: 8px; border-bottom: 1px solid #f1f5f9; color: var(--ink); }
+    .cd-items-table tr:last-child td { border-bottom: 0; }
+    .cd-assigned-box {
+      padding: 14px;
+      border-radius: 12px;
+      background: #f0fdf4;
+      border: 1.5px solid #86efac;
+      display: grid;
+      gap: 10px;
+    }
+    .cd-assigned-head { font-size: 0.8rem; font-weight: 800; color: #15803d; letter-spacing: 0.04em; text-transform: uppercase; }
+    .cd-assigned-notice {
+      padding: 14px;
+      border-radius: 12px;
+      background: #ecfdf5;
+      border: 1.5px solid #6ee7b7;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .cd-assigned-notice-txt { display: grid; gap: 2px; min-width: 200px; flex: 1; }
+    .cd-assigned-notice-txt strong { color: #065f46; font-size: 0.92rem; }
+    .cd-assigned-notice-txt span { color: #047857; font-size: 0.82rem; font-weight: 600; }
+    .cd-pro-card {
+      background: #fff;
+      border: 1px solid #bbf7d0;
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .cd-pro-info { display: grid; gap: 2px; min-width: 180px; flex: 1; }
+    .cd-pro-role { display: inline-block; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #0b1f3a; background: #e0f2fe; padding: 2px 8px; border-radius: 999px; width: fit-content; margin-bottom: 2px; }
+    .cd-pro-biz { font-size: 0.96rem; font-weight: 800; color: var(--navy); }
+    .cd-pro-uname { font-size: 0.82rem; font-weight: 700; color: #15803d; }
+    .cd-pro-work { font-size: 0.78rem; color: #475569; }
+    .cd-pro-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .cd-contact-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 40px;
+      padding: 8px 14px;
+      border-radius: 9px;
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 800;
+      text-decoration: none;
+      cursor: pointer;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .cd-contact-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+    .cd-contact-btn.call { background: #0b1f3a; color: #fff; }
+    .cd-contact-btn.call:hover { background: #16335c; }
+    .cd-contact-btn.wa { background: #16a34a; color: #fff; }
+    .cd-contact-btn.wa:hover { background: #15803d; }
+    .cd-client-box {
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 8px 14px;
+    }
+    .cd-client-kv { display: grid; gap: 1px; }
+    .cd-client-kv span { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+    .cd-client-kv strong { font-size: 0.86rem; color: var(--navy); overflow-wrap: anywhere; }
+    .cd-order-row.is-highlight { border-color: #16a34a; box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.16); }
+    .cd-pro-sub { display: block; font-size: 0.78rem; color: #475569; margin-top: 2px; }
+    .cd-cancelled-box {
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+    .cd-cancel-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding-top: 4px; }
+    .cd-cancel-btn {
+      min-height: 38px;
+      padding: 7px 16px;
+      border: 1.5px solid #fca5a5;
+      border-radius: 9px;
+      background: #fff5f5;
+      color: #b91c1c;
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .cd-cancel-btn:hover { background: #fee2e2; }
+    .cd-cancel-confirm {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #fff5f5;
+      border: 1.5px solid #fca5a5;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #991b1b;
+    }
+    .cd-cancel-confirm-btns { display: flex; gap: 8px; }
+    .cd-cancel-confirm-btns button { min-height: 36px; padding: 6px 12px; border-radius: 8px; font: inherit; font-size: 0.8rem; font-weight: 800; cursor: pointer; }
+    .cd-cancel-yes { border: 0; background: #dc2626; color: #fff; }
+    .cd-cancel-no { border: 1px solid #cbd5e1; background: #fff; color: var(--navy); }
+
+    .cd-cart-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--surface);
+    }
+    .cd-cart-info { min-width: 0; flex: 1; display: grid; gap: 6px; }
+    .cd-cart-detail-label { font-size: 0.78rem; color: var(--muted); font-weight: 700; }
+    .cd-cart-detail-value { font-size: 0.86rem; color: var(--navy); font-weight: 800; }
+    .cd-rm-btn {
+      min-height: 36px;
+      padding: 6px 12px;
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      background: #fef2f2;
+      color: #b91c1c;
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      flex: none;
+    }
+
+    .cd-form { display: grid; gap: 14px; max-width: 580px; }
+    .cd-field { display: grid; gap: 6px; position: relative; }
+    .cd-field label { font-size: 0.84rem; font-weight: 700; color: var(--navy); margin-bottom: 0; }
+    .cd-field input {
+      width: 100%;
+      min-height: 44px;
+      margin-bottom: 0;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font: inherit;
+      font-size: 0.92rem;
+      color: var(--ink);
+      background: #fff;
+    }
+    .cd-field input:focus { outline: none; border-color: var(--orange); box-shadow: 0 0 0 3px rgba(247, 127, 0, 0.14); }
+    .cd-field input[readonly] { background: #f8fafc; color: var(--muted); }
+    .cd-msg { margin: 0; font-size: 0.86rem; font-weight: 600; }
+    .cd-msg.err { color: var(--red); }
+    .cd-msg.ok { color: var(--green); }
+
+    .cd-empty {
+      padding: 28px 18px;
+      text-align: center;
+      border: 1px dashed #cbd5e1;
+      border-radius: 12px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      display: grid;
+      justify-items: center;
+      gap: 12px;
+    }
+    .cd-skel {
+      height: 76px;
+      border-radius: 12px;
+      background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+      background-size: 200% 100%;
+      animation: cdSkel 1.2s ease-in-out infinite;
+    }
+    @keyframes cdSkel { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+    .cd-agreement-body { display: grid; gap: 10px; color: #334155; font-size: 0.92rem; line-height: 1.6; }
+    .cd-agreement-body h3 { margin: 8px 0 2px; font-size: 0.98rem; color: var(--navy); }
+    .cd-agreement-body p { margin: 0; }
+
+    /* Persistent Bottom Bar (Desktop & Mobile): Home, Orders, Cart, Profile */
+    .cd-bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 45;
+      height: 64px;
+      padding-bottom: env(safe-area-inset-bottom);
+      background: rgba(255, 255, 255, 0.97);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--line);
+      box-shadow: 0 -4px 18px rgba(10, 25, 47, 0.06);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+    }
+    .cd-mob-tab {
+      position: relative;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 44px;
+      transition: color 0.15s, background 0.15s;
+    }
+    .cd-mob-tab:hover { color: var(--navy); background: #f8fafc; }
+    .cd-mob-tab svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+    .cd-mob-tab.active { color: var(--orange-dark); }
+    .cd-mob-tab.active::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 22%;
+      right: 22%;
+      height: 3px;
+      border-radius: 0 0 3px 3px;
+      background: var(--orange);
+    }
+    .cd-tab-badge {
+      position: absolute;
+      top: 6px;
+      margin-left: 22px;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--orange);
+      color: #fff;
+      font-size: 0.68rem;
+      font-weight: 800;
+      line-height: 18px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+    .cd-tab-badge[hidden] { display: none; }
+
+    @media (max-width: 860px) {
+      .cd-topbar { padding: 10px 14px; min-height: 54px; }
+      .cd-user-chip { max-width: 155px; padding: 5px 10px; font-size: 0.74rem; }
+      .cd-bottom-nav { height: 60px; }
+      .cd-workspace { padding-bottom: 62px; }
+      #cd-tab-view { padding: 14px 14px 24px; }
+      #cd-home-view .hero-inner { padding: 34px 0; text-align: left; }
+      #cd-home-view .hero-actions, #cd-home-view .hero-trust { justify-content: flex-start; }
+      #cd-home-view .hero p { margin: 0 0 22px; }
+      .cd-panel { padding: 16px; }
+    }
+    @media (max-width: 560px) {
+      .cd-panel-head { flex-direction: column; align-items: flex-start; }
+      .cd-items-table { font-size: 0.78rem; }
+      .cd-items-table th, .cd-items-table td { padding: 6px 4px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .cd-skel { animation: none; }
+      .cd-nav-btn, .cd-btn, .cd-sidebar { transition: none; }
+    }
+  </style>
+</head>
+<body class="home cd-body">
+  <div class="cd-side-backdrop" id="cd-side-backdrop" aria-hidden="true"></div>
+
+  <div class="cd-shell">
+    <aside class="cd-sidebar" id="cd-sidebar" aria-label="Control panel navigation drawer" aria-hidden="true">
+      <div class="cd-brand">
+        <button type="button" class="cd-brand" data-cd-tab="home" style="padding:0;">
+          <div>
+            Interagood
+            <small>Client Control Panel</small>
+          </div>
+        </button>
+        <button type="button" class="cd-side-close" id="cd-side-close" aria-label="Close navigation drawer">&times;</button>
+      </div>
+
+      <nav class="cd-side-nav">
+        <button type="button" class="cd-nav-btn" data-cd-tab="orders">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5L12 3l8 4.5v9L12 21l-8-4.5zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg>
+          <span>Order Status</span>
+          <span class="cd-nav-count" id="side-orders-count">0</span>
+        </button>
+        <button type="button" class="cd-nav-btn" data-cd-tab="agreement">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
+          <span>E-Agreement</span>
+        </button>
+      </nav>
+
+      <div class="cd-side-foot">
+        <button type="button" class="cd-logout-btn" id="side-logout">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+          <span>Log Out</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="cd-workspace">
+      <header class="cd-topbar">
+        <div class="cd-top-left">
+          <button type="button" class="cd-menu-btn" id="cd-menu-toggle" aria-label="Toggle navigation drawer" aria-expanded="false" aria-controls="cd-sidebar">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
+          <div>
+            <div class="cd-crumb" id="cd-crumb">Control Panel / Home</div>
+            <h2 class="cd-top-title" id="cd-page-title">Home</h2>
+          </div>
+        </div>
+        <button type="button" class="cd-user-chip" id="cd-user-chip" data-cd-tab="profile" title="Edit profile">
+          <i class="cd-user-dot" aria-hidden="true"></i>
+          <span id="cd-user-label">My Account</span>
+        </button>
+      </header>
+
+      <main class="cd-main" id="cd-main">
+        <!-- HOME TAB: Full Live Website Content (Without Signup Form & Without Partner Program Footer Link) -->
+        <div id="cd-home-view">
+          <div class="category-banner" id="category-banner" aria-label="Service categories">
+            <div class="banner-track" id="banner-track"></div>
+          </div>
+
+          <section class="hero">
+            <div class="container hero-inner">
+              <div class="hero-text">
+                <span class="hero-kicker">Interiors, made personal</span>
+                <h1>Design your home your way<br><strong>no brokerage, clear budget.</strong></h1>
+                <p>Get a quote, a transparent budget and verified partners to build the space you actually want.</p>
+                <div class="hero-actions">
+                  <a class="btn btn-primary" href="#marketplace" data-open-custom-service>Get Quote</a>
+                  <a class="btn ghost" href="#services" style="border-color:rgba(255,255,255,0.55);color:#fff;">Explore services</a>
+                </div>
+                <div class="hero-trust">
+                  <span>★ 4.9</span><span>1,000+ homes</span><span>✓ Verified partners</span><span>₹ Transparent pricing</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section id="services" class="services">
+            <div class="container">
+              <div class="section-head">
+                <span class="eyebrow">What you need</span>
+                <h2>Services built for your space</h2>
+                <p>Pick a service, see verified partners near you and start your project.</p>
+              </div>
+              <div class="service-grid" id="service-grid"></div>
+            </div>
+          </section>
+
+          <section id="marketplace" class="mkt-section">
+            <div class="container">
+              <div class="section-head" style="margin-bottom:24px;">
+                <span class="eyebrow">Live Marketplace</span>
+                <h2>Work Modules &amp; Architect Products</h2>
+                <p>Explore real work samples from verified Partners &amp; Architects modeled for your home, or check Products posted by Architects.</p>
+              </div>
+
+              <div class="mkt-tabs" role="tablist" aria-label="Marketplace view">
+                <button type="button" class="mkt-tab active" data-mkt-tab="catalog" role="tab" aria-selected="true">Work Modules</button>
+                <button type="button" class="mkt-tab" data-mkt-tab="products" role="tab" aria-selected="false">Products</button>
+              </div>
+
+              <div id="mkt-panel-catalog" class="mkt-panel">
+                <div class="ws-block">
+                  <div class="browse-head">
+                    <div>
+                      <h3 style="margin:0;">Partner &amp; Architect Work Samples</h3>
+                      <p id="ws-sub" style="margin:2px 0 0;color:var(--muted);font-size:0.86rem;">Real uploaded work modeled for booking — choose New or Repairing and add to your cart.</p>
+                    </div>
+                    <button type="button" class="btn-clear-filter" id="ws-clear-filter" hidden>Show all categories</button>
+                  </div>
+                  <div class="ws-grid" id="work-samples-grid"></div>
+                  <div class="mkt-empty" id="work-samples-empty" hidden>No partner or architect work samples uploaded yet for this filter.</div>
+                </div>
+
+                <div class="browse-head" style="margin-top:28px;">
+                  <div>
+                    <h3 id="browse-title" style="margin:0;">Book by Work Module</h3>
+                    <p id="browse-sub" style="margin:2px 0 0;color:var(--muted);font-size:0.86rem;">Pick a standard module, choose New or Repairing and add to your cart.</p>
+                  </div>
+                  <div class="swiper-nav"><button type="button" data-swipe="prev" aria-label="Previous">&#8249;</button><button type="button" data-swipe="next" aria-label="Next">&#8250;</button></div>
+                </div>
+                <div class="swiper" id="browse-strip"></div>
+                <p class="browse-empty" id="browse-empty" hidden>No matching work found.</p>
+              </div>
+
+              <div id="mkt-panel-products" class="mkt-panel" hidden>
+                <div class="browse-head" style="margin-bottom:14px;">
+                  <div>
+                    <h3 style="margin:0;">Architect Products</h3>
+                    <p style="margin:2px 0 0;color:var(--muted);font-size:0.86rem;">Material-included designs and products posted directly by verified Architects.</p>
+                  </div>
+                </div>
+                <div class="arch-grid" id="arch-posts-grid"></div>
+                <div class="mkt-empty" id="arch-posts-empty" hidden>No architect products posted yet. Check Work Modules or Supplier Showcase below.</div>
+              </div>
+            </div>
+          </section>
+
+          <section id="supplier-showcase" class="sup-showcase-section">
+            <div class="container">
+              <div class="section-head" style="margin-bottom:22px;">
+                <span class="eyebrow">Verified Material Suppliers</span>
+                <h2>Supplier Products &amp; Samples</h2>
+                <p>Real materials, products, and work samples uploaded and posted by verified Interagood Suppliers.</p>
+              </div>
+              <div class="sup-filter-row" role="tablist" aria-label="Supplier filter">
+                <button type="button" class="sup-filter-btn active" data-sup-filter="all" role="tab" aria-selected="true">All <span id="sup-count-all"></span></button>
+                <button type="button" class="sup-filter-btn" data-sup-filter="product" role="tab" aria-selected="false">Products <span id="sup-count-prod"></span></button>
+                <button type="button" class="sup-filter-btn" data-sup-filter="sample" role="tab" aria-selected="false">Samples <span id="sup-count-smp"></span></button>
+              </div>
+              <div class="amz-grid" id="supplier-showcase-grid"></div>
+              <div class="mkt-empty" id="supplier-showcase-empty" hidden>No supplier products or samples posted yet.</div>
+            </div>
+          </section>
+
+          <section class="how-it-works alt">
+            <div class="container">
+              <div class="section-head center">
+                <span class="eyebrow">How it works</span>
+                <h2>From idea to finished space</h2>
+              </div>
+              <div class="steps-grid">
+                <div class="step-card">
+                  <span class="step-num">01</span>
+                  <h3>Tell us your need</h3>
+                  <p>Choose your service and share your address.</p>
+                </div>
+                <div class="step-card">
+                  <span class="step-num">02</span>
+                  <h3>Free site visit</h3>
+                  <p>A verified partner visits and plans with you.</p>
+                </div>
+                <div class="step-card">
+                  <span class="step-num">03</span>
+                  <h3>Clear budget</h3>
+                  <p>Get a transparent quote with no hidden charges.</p>
+                </div>
+                <div class="step-card">
+                  <span class="step-num">04</span>
+                  <h3>Work begins</h3>
+                  <p>Skilled partners build your space on time.</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="trust">
+            <div class="container">
+              <div class="section-head center">
+                <span class="eyebrow">Trusted by homeowners</span>
+                <h2>Good people. Clear work. Better spaces.</h2>
+              </div>
+              <div class="trust-stats">
+                <div class="stat"><strong>1,000+</strong><span>Homes delivered</span></div>
+                <div class="stat"><strong>95%</strong><span>Customers return</span></div>
+                <div class="stat"><strong>✓ Verified</strong><span>Skilled partners</span></div>
+                <div class="stat"><strong>₹ Zero</strong><span>Brokerage fee</span></div>
+              </div>
+              <div class="trust-grid">
+                <article class="trust-card"><span class="trust-icon">★</span><h3>Honest client reviews</h3><p>Real feedback and ratings help you choose with confidence.</p></article>
+                <article class="trust-card"><span class="trust-icon">⌂</span><h3>1,000+ professionals</h3><p>Explore designers and experienced specialists.</p></article>
+                <article class="trust-card"><span class="trust-icon">◎</span><h3>Growing city coverage</h3><p>Discover interior services and suppliers in more cities.</p></article>
+                <article class="trust-card"><span class="trust-icon">✓</span><h3>Skilled, verified partners</h3><p>Find experienced professionals for work that matters.</p></article>
+              </div>
+            </div>
+          </section>
+
+          <section class="property-services">
+            <div class="container">
+              <div class="section-head center">
+                <span class="eyebrow">Designed for every space</span>
+                <h2>Premium interiors for every property</h2>
+                <p>From a family home to a busy commercial space, choose the environment and get the right team for it.</p>
+              </div>
+              <div class="property-grid">
+                <article class="property-card"><img src="assets/property-hotel-warm.png" alt="Illustration of a hotel"><div class="property-overlay"><div class="property-copy"><span>Luxury &amp; hospitality</span><h3>Hotels</h3><p>Guest rooms, lobby, dining and complete hotel interiors.</p></div><button class="property-quote" type="button" data-open-custom-service>Get Quote</button></div></article>
+                <article class="property-card"><img src="assets/property-restaurant-warm.png" alt="Illustration of a restaurant"><div class="property-overlay"><div class="property-copy"><span>Dining experience</span><h3>Restaurants</h3><p>Ambience, seating, kitchen flow and branded interiors.</p></div><button class="property-quote" type="button" data-open-custom-service>Get Quote</button></div></article>
+                <article class="property-card featured"><img src="assets/property-home-warm.png" alt="Illustration of a home"><div class="property-overlay"><div class="property-copy"><span>Living, comfort &amp; style</span><h3>Homes</h3><p>Complete home interiors designed around your family.</p></div><button class="property-quote" type="button" data-open-custom-service>Get Quote</button></div></article>
+                <article class="property-card"><img src="assets/property-office-warm.png" alt="Illustration of an office"><div class="property-overlay"><div class="property-copy"><span>Modern workplaces</span><h3>Offices</h3><p>Workstations, cabins, meeting rooms and reception.</p></div><button class="property-quote" type="button" data-open-custom-service>Get Quote</button></div></article>
+                <article class="property-card"><img src="assets/property-shop-warm.png" alt="Illustration of a shop"><div class="property-overlay"><div class="property-copy"><span>Retail &amp; commerce</span><h3>Shops</h3><p>Display planning, counters, storage and customer flow.</p></div><button class="property-quote" type="button" data-open-custom-service>Get Quote</button></div></article>
+              </div>
+            </div>
+          </section>
+
+          <section class="cta">
+            <div class="container cta-inner">
+              <div>
+                <h2>Ready to start your interior?</h2>
+                <p>Get a quote today and get a clear budget for your space.</p>
+              </div>
+              <a class="btn btn-primary" href="#services" data-open-custom-service>Get Quote</a>
+            </div>
+          </section>
+
+          <footer>
+            <div class="container">
+              <div class="foot-grid">
+                <div class="foot-about">
+                  <a class="brand brand-footer" href="#cd-home-view" aria-label="Interagood home"><span class="brand-name">Interagood</span></a>
+                  <p>Interagood brings clients, skilled partners and trusted suppliers together for better interior projects.</p>
+                  <p><strong>Business:</strong> <span data-company>Wellthings</span></p>
+                  <p data-address-row><strong>Location:</strong> <span data-address></span></p>
+                </div>
+                <div>
+                  <h4>Follow us</h4>
+                  <ul class="social-list">
+                    <li><a data-social="instagram" style="--c:#e1306c"><i>&#128247;</i>Instagram</a></li>
+                    <li><a data-social="facebook" style="--c:#1877f2"><i>&#128205;</i>Facebook</a></li>
+                    <li><a data-social="youtube" style="--c:#ff0000"><i>&#9654;</i>YouTube</a></li>
+                    <li><a data-social="linkedin" style="--c:#0a66c2"><i>&#128188;</i>LinkedIn</a></li>
+                    <li><a data-social="whatsapp" style="--c:#25d366"><i>&#128172;</i>WhatsApp</a></li>
+                  </ul>
+                </div>
+                <div>
+                  <h4>Information</h4>
+                  <ul>
+                    <li><a href="privacy.html">Privacy Policy</a></li>
+                    <li><a href="terms.html">Terms &amp; Conditions</a></li>
+                    <li><a href="refund.html">Refund &amp; Cancellation</a></li>
+                    <li><a href="shipping.html">Service Delivery</a></li>
+                  </ul>
+                </div>
+              </div>
+              <div class="copy">
+                <span>&copy; <span data-year>2026</span> Interagood, a product of <span data-company>Wellthings</span>. All rights reserved.</span>
+                <span><a data-email href="mailto:support@interagood.in">support@interagood.in</a></span>
+              </div>
+            </div>
+          </footer>
+        </div>
+
+        <!-- TAB VIEWS: Orders / Cart / Profile / E-Agreement -->
+        <div id="cd-tab-view" hidden></div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Persistent Bottom Bar (Desktop & Mobile): Home, Orders, Cart, Profile -->
+  <nav class="cd-bottom-nav" aria-label="Primary control panel navigation">
+    <button type="button" class="cd-mob-tab active" data-cd-tab="home">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5L12 4l9 7.5M5.5 10v10h13V10M10 20v-5.5h4V20"/></svg>
+      <span>Home</span>
+    </button>
+    <button type="button" class="cd-mob-tab" data-cd-tab="orders">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5L12 3l8 4.5v9L12 21l-8-4.5zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg>
+      <span class="cd-tab-badge" id="bottom-orders-count" hidden>0</span>
+      <span>Orders</span>
+    </button>
+    <button type="button" class="cd-mob-tab" data-cd-tab="cart">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.2 11.2a2 2 0 002 1.6h9.6a2 2 0 002-1.5L22 7H6.2"/></svg>
+      <span class="cd-tab-badge" id="bottom-cart-count" hidden>0</span>
+      <span>Cart</span>
+    </button>
+    <button type="button" class="cd-mob-tab" data-cd-tab="profile">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1-4 4-5.5 7.5-5.5s6.5 1.5 7.5 5.5"/></svg>
+      <span>Profile</span>
+    </button>
+  </nav>
+
+  <script src="config.js?v=20261208a"></script>
+  <script src="catalog.js?v=20261117a"></script>
+  <script src="geo.js?v=2"></script>
+  <script src="pwa.js?v=20261215c"></script>
+  <script src="cart.js?v=20261216quote-worktype-btn"></script>
+  <script src="app.js?v=20261106-a"></script>
+  <script src="browse.js?v=20261216no-quote-budget"></script>
+  <script src="gallery.js?v=20261117f"></script>
+  <script src="client-dashboard.js?v=20261216quote-worktype-btn"></script>
+</body>
+</html>

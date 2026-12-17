@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Panel | Interagood</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0b1f3a">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css?v=20261105-e">
+  <link rel="stylesheet" href="partner.css?v=20261113">
+  <style>
+    body.ad { background: #f5f6f8; margin: 0; }
+    .ad-head-left { display: flex; align-items: center; gap: 12px; }
+    .ad-menu-btn { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--navy); cursor: pointer; padding: 0; }
+    .ad-menu-btn:hover { background: #f1f5f9; }
+    .ad-menu-btn svg { width: 20px; height: 20px; stroke: currentColor; stroke-width: 2.2; fill: none; stroke-linecap: round; }
+    .ad-user { display: flex; align-items: center; gap: 14px; color: var(--navy); font-size: 0.92rem; font-weight: 600; }
+
+    .ad-shell { display: flex; min-height: calc(100vh - 64px); position: relative; }
+    .ad-backdrop { position: fixed; inset: 0; background: rgba(11, 31, 58, 0.45); z-index: 40; }
+    .ad-backdrop[hidden] { display: none; }
+
+    .ad-drawer { width: 260px; flex: 0 0 260px; background: #fff; border-right: 1px solid var(--line); padding: 18px 14px; display: flex; flex-direction: column; gap: 6px; z-index: 50; overflow-y: auto; }
+    .ad-drawer-sep { height: 1px; background: var(--line); margin: 6px 8px; flex: none; }
+    .ad-drawer-head { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px 12px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+    .ad-drawer-title { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0; }
+    .ad-drawer-close { display: none; width: 32px; height: 32px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--navy); font-size: 1.2rem; line-height: 1; cursor: pointer; }
+
+    .ad-nav-item { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 11px 12px; border: 0; border-radius: 10px; background: transparent; color: var(--navy); font: inherit; font-size: 0.92rem; font-weight: 700; text-align: left; cursor: pointer; transition: background 0.15s, color 0.15s; }
+    .ad-nav-item:hover { background: #f1f5f9; }
+    .ad-nav-item.active { background: var(--navy); color: #fff; }
+    .ad-nav-left { display: inline-flex; align-items: center; gap: 10px; }
+    .ad-nav-left svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+    .ad-nav-count { padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 800; background: #eef2f7; color: var(--navy); }
+    .ad-nav-item.active .ad-nav-count { background: rgba(255, 255, 255, 0.2); color: #fff; }
+
+    .ad-main { flex: 1; min-width: 0; padding: 22px 24px 64px; }
+    .ad-wrap { max-width: 1060px; margin: 0 auto; }
+    .ad-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+    .ad-sec-title { margin: 0; font-size: 1.35rem; font-weight: 800; color: var(--navy); }
+    .ad-sec-sub { margin: 3px 0 0; font-size: 0.85rem; color: var(--muted); }
+    .ad-bar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .ad-bar .btn-sm { margin-top: 0; }
+
+    .ad-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 14px; background: #fff; border: 1px solid var(--line); border-radius: 12px; margin-bottom: 14px; }
+    .ad-filters label { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 0.86rem; font-weight: 700; color: var(--navy); cursor: pointer; }
+    .ad-filters select { width: auto; margin: 0; padding: 6px 10px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 0.86rem; font-weight: 600; background: #fff; color: var(--navy); }
+
+    .ad-list { display: grid; gap: 14px; }
+    .ad-card { border: 1px solid var(--line); border-radius: 14px; background: #fff; padding: 18px; }
+    .ad-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .ad-no { font-weight: 800; color: var(--navy); }
+    .ad-when { color: var(--muted); font-size: 0.82rem; font-weight: 500; }
+    .ad-right { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .ad-tag { padding: 4px 10px; border-radius: 8px; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; }
+    .st-new { background: var(--orange-soft); color: var(--orange-dark); }
+    .st-contacted { background: #e6efff; color: #1a62d6; }
+    .st-closed { background: #e7f6ee; color: #1f7a45; }
+    .st-online { background: #dcfce7; color: #15803d; }
+    .st-offline { background: #f1f5f9; color: #64748b; }
+
+    .ad-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+    .ad-label { margin: 0 0 4px; color: var(--muted); font-size: 0.74rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+    .ad-value { margin: 0; color: var(--ink); font-size: 0.92rem; line-height: 1.45; }
+    .ad-value a { color: var(--navy); font-weight: 600; }
+    .ad-sub { margin: 16px 0 8px; color: var(--navy); font-size: 0.8rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+
+    .ad-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    .ad-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-alt); font-size: 0.88rem; }
+    .ad-row b { color: var(--navy); }
+    .ad-chip { padding: 2px 10px; border-radius: 8px; background: #fff; border: 1px solid var(--line); color: var(--muted); font-size: 0.76rem; font-weight: 700; }
+    .ad-empty { padding: 26px; border: 1px dashed var(--line); border-radius: 14px; background: #fff; color: var(--muted); text-align: center; }
+    .ad-select { padding: 7px 10px; border: 1.5px solid #c9d2de; border-radius: 9px; background: #fff; color: var(--navy); font: inherit; font-size: 0.84rem; font-weight: 700; cursor: pointer; width: auto; margin: 0; }
+    .ad-select:disabled { opacity: 0.55; cursor: default; }
+    .ad-samples-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin-top: 8px; }
+    .ad-sample-item { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #f8fafc; }
+    .ad-sample-item img { width: 100%; height: 96px; object-fit: cover; display: block; }
+    .ad-sample-item div { padding: 6px 8px; font-size: 0.76rem; font-weight: 600; color: var(--navy); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Highlighted Client Section & Unit / Merge / Combo Assign UI */
+    .ad-order-card { padding: 0; overflow: hidden; }
+    .ad-client-hero { background: linear-gradient(135deg, #edf4ff 0%, #f8fbff 100%); border-bottom: 1.5px solid #cfe0fa; padding: 16px 18px; }
+    .ad-client-hero .ad-top { margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid rgba(11, 31, 58, 0.08); }
+    .ad-units-wrap { padding: 16px 18px 18px; }
+    .ad-units-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .ad-units-head .ad-sub { margin: 0; }
+    .ad-units-list { display: grid; gap: 10px; }
+    .ad-unit-card { border: 1.5px solid var(--line); border-radius: 12px; background: #f8fafc; padding: 12px 14px; display: grid; gap: 10px; transition: border-color 0.15s, background 0.15s; }
+    .ad-unit-card.is-merged { border-color: var(--orange); background: #fff7ed; box-shadow: 0 0 0 2px rgba(247, 127, 0, 0.14); }
+    .ad-unit-card.is-assigned { background: #fff; border-color: #cbd5e1; }
+    .ad-unit-main { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .ad-unit-info { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+    .ad-unit-title { font-size: 0.95rem; font-weight: 800; color: var(--navy); }
+    .ad-unit-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .ad-u-btn { min-height: 36px; padding: 6px 14px; border-radius: 9px; border: 1.5px solid #cbd5e1; background: #fff; color: var(--navy); font: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; transition: all 0.15s; }
+    .ad-u-btn:hover:not(:disabled) { border-color: var(--navy); background: #f1f5f9; }
+    .ad-u-btn.primary { background: var(--navy); border-color: var(--navy); color: #fff; }
+    .ad-u-btn.primary:hover:not(:disabled) { background: #16335c; }
+    .ad-u-btn.merge.active { background: var(--orange); border-color: var(--orange); color: #fff; }
+    .ad-u-btn.combo { background: var(--orange); border-color: var(--orange); color: #fff; }
+    .ad-u-btn.combo:hover:not(:disabled) { background: var(--orange-dark); border-color: var(--orange-dark); }
+    .ad-u-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .ad-assign-pop { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; background: #fff; border: 1px dashed #94a3b8; }
+    .ad-assign-pop select { flex: 1; min-width: 210px; }
+    .ad-combo-bar { margin-top: 12px; padding: 14px; border-radius: 12px; border: 1.5px solid var(--orange); background: #fff7ed; display: grid; gap: 10px; }
+    .ad-combo-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .ad-combo-title { font-size: 0.88rem; font-weight: 800; color: #9a3412; }
+    .ad-combo-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .ad-combo-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .ad-combo-controls select { flex: 1; min-width: 220px; }
+    .ad-pro-pill { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; }
+    .ad-pro-pill.pending { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+    .ad-pro-pill.accepted { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+    .ad-pro-pill.completed { background: #e0f2fe; color: #075985; border: 1px solid #bae6fd; }
+    .st-busy { background: #fee2e2; color: #b91c1c; }
+    .st-cancelled { background: #fee2e2; color: #991b1b; }
+    .ad-declined-pill { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 8px; font-size: 0.78rem; font-weight: 700; background: #fff1f2; color: #be123c; border: 1px solid #fecdd3; }
+    .ad-busy-order { padding: 10px 12px; border-radius: 10px; border: 1px solid #fecaca; background: #fff5f5; display: grid; gap: 4px; font-size: 0.85rem; }
+    .ad-cat-line { grid-column: 1 / -1; }
+    .ig-cat-collapse { display: grid; gap: 6px; }
+    .ig-cat-summary-row { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 700; color: var(--navy); }
+    .ig-cat-toggle { border: 1px solid #fdba74; border-radius: 7px; background: #fff7ed; color: #c2410c; font: inherit; font-size: 0.74rem; font-weight: 800; padding: 3px 10px; line-height: 1.25; cursor: pointer; }
+    .ig-cat-toggle:hover { background: #ffedd5; border-color: #f97316; }
+    .ig-cat-expanded { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+    .ig-cat-expanded[hidden] { display: none; }
+    .ig-cat-chip { display: inline-block; padding: 3px 9px; border: 1px solid var(--line); border-radius: 7px; background: #fff; color: var(--navy); font-size: 0.74rem; font-weight: 700; line-height: 1.3; }
+
+    body.ad.drawer-collapsed .ad-drawer { display: none; }
+
+    @media (max-width: 900px) {
+      .ad-drawer { position: fixed; top: 0; left: 0; bottom: 0; width: 270px; transform: translateX(-100%); transition: transform 0.2s ease; box-shadow: 4px 0 24px rgba(11, 31, 58, 0.16); display: flex; }
+      body.ad.drawer-open .ad-drawer { transform: translateX(0); display: flex; }
+      body.ad.drawer-collapsed .ad-drawer { display: flex; }
+      .ad-drawer-close { display: inline-flex; align-items: center; justify-content: center; }
+      .ad-main { padding: 18px 14px 64px; }
+    }
+  </style>
+</head>
+<body class="ad">
+  <header class="pp-header">
+    <div class="container pp-header-inner">
+      <div class="ad-head-left">
+        <button type="button" class="ad-menu-btn" id="ad-drawer-btn" aria-label="Toggle menu" aria-expanded="false" aria-controls="ad-drawer">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <a class="brand" href="admin.html" aria-label="Interagood admin"><span class="brand-name">Interagood Admin</span></a>
+      </div>
+      <div class="ad-user">
+        <span id="ad-name">Admin</span>
+        <button type="button" class="btn-sm" id="ad-logout">Log out</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="ad-shell">
+    <div class="ad-backdrop" id="ad-backdrop" hidden></div>
+
+    <aside class="ad-drawer" id="ad-drawer" aria-label="Admin navigation">
+      <div class="ad-drawer-head">
+        <p class="ad-drawer-title">Menu</p>
+        <button type="button" class="ad-drawer-close" id="ad-drawer-close" aria-label="Close menu">&times;</button>
+      </div>
+
+      <button type="button" class="ad-nav-item active" id="nav-orders" data-section="orders">
+        <span class="ad-nav-left">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+          <span>Orders</span>
+        </span>
+        <span class="ad-nav-count" id="cnt-orders">-</span>
+      </button>
+
+      <button type="button" class="ad-nav-item" id="nav-busy" data-section="busy">
+        <span class="ad-nav-left">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <span>Busy</span>
+        </span>
+        <span class="ad-nav-count" id="cnt-busy">-</span>
+      </button>
+
+      <button type="button" class="ad-nav-item" id="nav-architect" data-section="architect">
+        <span class="ad-nav-left">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg>
+          <span>Architects</span>
+        </span>
+        <span class="ad-nav-count" id="cnt-architect">-</span>
+      </button>
+
+      <button type="button" class="ad-nav-item" id="nav-partner" data-section="partner">
+        <span class="ad-nav-left">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5l3 3M4 20l4.5-1 10-10a2.1 2.1 0 00-3-3l-10 10z"/></svg>
+          <span>Partners</span>
+        </span>
+        <span class="ad-nav-count" id="cnt-partner">-</span>
+      </button>
+
+      <button type="button" class="ad-nav-item" id="nav-supplier" data-section="supplier">
+        <span class="ad-nav-left">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9M3 9v11h18V9M9 20v-6h6v6"/></svg>
+          <span>Suppliers</span>
+        </span>
+        <span class="ad-nav-count" id="cnt-supplier">-</span>
+      </button>
+
+      <button type="button" class="ad-nav-item" id="nav-carts" data-section="carts">
+        <span class="ad-nav-left">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/><path d="M3 4h2l2.4 11h11.6l2-7H6"/></svg>
+          <span>Live Carts</span>
+        </span>
+        <span class="ad-nav-count" id="cnt-carts">-</span>
+      </button>
+
+      <div class="ad-drawer-sep" aria-hidden="true"></div>
+
+      <button type="button" class="ad-nav-item" id="nav-under-process" data-section="under-process">
+        <span class="ad-nav-left">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 11-3.3-6.9"/><path d="M21 3v5h-5"/></svg>
+          <span>Under Process</span>
+        </span>
+        <span class="ad-nav-count" id="cnt-under-process">-</span>
+      </button>
+
+      <button type="button" class="ad-nav-item" id="nav-complete" data-section="complete">
+        <span class="ad-nav-left">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>
+          <span>Complete</span>
+        </span>
+        <span class="ad-nav-count" id="cnt-complete">-</span>
+      </button>
+
+      <button type="button" class="ad-nav-item" id="nav-cancelled" data-section="cancelled">
+        <span class="ad-nav-left">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg>
+          <span>Cancelled</span>
+        </span>
+        <span class="ad-nav-count" id="cnt-cancelled">-</span>
+      </button>
+
+      <button type="button" class="ad-nav-item" id="nav-decline" data-section="decline">
+        <span class="ad-nav-left">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>
+          <span>Decline</span>
+        </span>
+        <span class="ad-nav-count" id="cnt-decline">-</span>
+      </button>
+
+      <div class="ad-drawer-sep" aria-hidden="true"></div>
+
+      <button type="button" class="ad-nav-item" id="nav-si" data-section="si">
+        <span class="ad-nav-left">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>
+          <span>SI</span>
+        </span>
+        <span class="ad-nav-count" id="cnt-si">-</span>
+      </button>
+
+      <button type="button" class="ad-nav-item" id="nav-si-creation" data-section="si-creation">
+        <span class="ad-nav-left">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></svg>
+          <span>SI Creation</span>
+        </span>
+        <span class="ad-nav-count" id="cnt-si-creation">-</span>
+      </button>
+
+      <button type="button" class="ad-nav-item" id="nav-verification" data-section="verification">
+        <span class="ad-nav-left">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.4-7 10-4-1.6-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+          <span>Verification</span>
+        </span>
+        <span class="ad-nav-count" id="cnt-verification">-</span>
+      </button>
+    </aside>
+
+    <main class="ad-main">
+      <div class="ad-wrap">
+        <div class="ad-bar">
+          <div>
+            <h1 class="ad-sec-title" id="ad-section-title">Orders</h1>
+            <p class="ad-sec-sub" id="ad-section-sub">Incoming client orders and partner assignments</p>
+          </div>
+          <div class="ad-bar-actions">
+            <button type="button" class="btn-sm" id="ad-refresh">Refresh</button>
+          </div>
+        </div>
+
+        <div class="ad-filters" id="ad-filters-orders">
+          <label>Status:
+            <select id="flt-order-status">
+              <option value="all">All Orders</option>
+              <option value="new">New</option>
+              <option value="contacted">Contacted</option>
+              <option value="closed">Closed</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="ad-filters" id="ad-filters-users" hidden>
+          <label><input type="checkbox" id="flt-online-only"> Online Only</label>
+        </div>
+
+        <p class="hint" id="ad-msg" role="status" aria-live="polite"></p>
+
+        <section id="panel-orders" class="ad-list" aria-live="polite">
+          <p class="ad-empty">Loading orders&hellip;</p>
+        </section>
+
+        <section id="panel-users" class="ad-list" hidden aria-live="polite">
+          <p class="ad-empty">Loading list&hellip;</p>
+        </section>
+
+        <section id="panel-carts" class="ad-list" hidden aria-live="polite"></section>
+
+        <section id="panel-stage" class="ad-list" hidden aria-live="polite"></section>
+      </div>
+    </main>
+  </div>
+
+  <script src="config.js?v=20261207a"></script>
+  <script src="pwa.js?v=20261207a"></script>
+  <script src="admin.js?v=20261216assign-role-pair"></script>
+</body>
+</html>
