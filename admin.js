@@ -1234,12 +1234,13 @@
       btn.disabled = true;
       window.IGMeet.signIn()
         .then(function () {
-          say('Google Meet connected. You can now start KYC video calls.');
+          say('Google Meet connected! You can now auto-generate KYC video call rooms.');
           if (currentSection === 'verification') load('verification');
         })
         .catch(function (err) {
           btn.disabled = false;
-          say((err && err.message) || 'Google sign-in was cancelled or blocked.', true);
+          var errMsg = (err && err.message) || 'Google sign-in popup could not complete.';
+          say(errMsg + ' You can still use "Instant Meet Link" on any card below.', true);
         });
     });
     return btn;
@@ -1251,7 +1252,7 @@
     var st = window.IGMeet ? window.IGMeet.getState() : { connected: false, email: '' };
     if (st.connected) {
       info.appendChild(el('strong', '', 'Google Meet Video Call System Ready'));
-      info.appendChild(el('span', '', 'Connected as ' + (st.email || 'Google account') + ' · Click Video Call on any request to generate & send a live Google Meet room.'));
+      info.appendChild(el('span', '', (st.email || 'Google Account Connected') + ' · Click "Video Call (Google Meet)" on any request to auto-create & send a Meet room.'));
       bar.appendChild(info);
       var outBtn = el('button', 'ad-u-btn', 'Disconnect Google');
       outBtn.type = 'button';
@@ -1263,8 +1264,8 @@
       });
       bar.appendChild(outBtn);
     } else {
-      info.appendChild(el('strong', '', 'Connect Google Meet for KYC Video Calls'));
-      info.appendChild(el('span', '', 'Sign in with Google to generate instant Google Meet rooms for applicant KYC verification calls.'));
+      info.appendChild(el('strong', '', 'Google Meet KYC Video Call System'));
+      info.appendChild(el('span', '', 'Connect Google for 1-click auto Meet rooms, or use "Instant Meet Link" on any card below.'));
       bar.appendChild(info);
       bar.appendChild(buildGoogleSignInBtn());
     }
@@ -1385,10 +1386,63 @@
       meetBtns.appendChild(copyBtn);
     }
 
-    var startMeetBtn = el('button', 'ad-btn-meet', rec.meet_url ? 'New Meet Call' : 'Video Call (Google Meet)');
+    var startMeetBtn = el('button', 'ad-btn-meet', rec.meet_url ? 'Auto New Meet' : 'Video Call (Google Meet)');
     startMeetBtn.type = 'button';
+
+    var manualToggleBtn = el('button', 'ad-u-btn', 'Instant Meet Link');
+    manualToggleBtn.type = 'button';
+
+    var manualBox = el('div', 'ad-reject-box');
+    manualBox.style.background = '#eff6ff';
+    manualBox.style.borderColor = '#93c5fd';
+    manualBox.hidden = true;
+
+    var openNewMeet = el('a', 'ad-btn-meet', '1. Open meet.google.com/new');
+    openNewMeet.href = 'https://meet.google.com/new';
+    openNewMeet.target = '_blank';
+    openNewMeet.rel = 'noopener noreferrer';
+
+    var meetUrlInput = document.createElement('input');
+    meetUrlInput.type = 'url';
+    meetUrlInput.style.borderColor = '#93c5fd';
+    meetUrlInput.placeholder = '2. Paste Google Meet link (https://meet.google.com/...)';
+    if (rec.meet_url) meetUrlInput.value = rec.meet_url;
+
+    var saveMeetUrlBtn = el('button', 'ad-u-btn primary', 'Send to User');
+    saveMeetUrlBtn.type = 'button';
+    saveMeetUrlBtn.addEventListener('click', function () {
+      var rawUrl = (meetUrlInput.value || '').trim();
+      if (!/^https:\/\/meet\.google\.com\/[a-z0-9-]+/i.test(rawUrl)) {
+        say('Valid Google Meet URL enter karein (e.g. https://meet.google.com/abc-defg-hij).', true);
+        meetUrlInput.focus();
+        return;
+      }
+      saveMeetUrlBtn.disabled = true;
+      var codeMatch = rawUrl.match(/meet\.google\.com\/([a-z0-9-]+)/i);
+      window.IGKycStore.attachMeetLink(rec.id, {
+        meet_url: rawUrl,
+        meet_code: codeMatch ? codeMatch[1] : '',
+        created_by: 'Admin Meet Link'
+      }, token).then(function () {
+        say('Google Meet link saved and sent to applicant!');
+        load('verification');
+      }).catch(function (err) {
+        saveMeetUrlBtn.disabled = false;
+        say((err && err.message) || 'Could not save Meet link.', true);
+      });
+    });
+
+    manualBox.appendChild(openNewMeet);
+    manualBox.appendChild(meetUrlInput);
+    manualBox.appendChild(saveMeetUrlBtn);
+
+    manualToggleBtn.addEventListener('click', function () {
+      manualBox.hidden = !manualBox.hidden;
+      if (!manualBox.hidden) meetUrlInput.focus();
+    });
+
     startMeetBtn.addEventListener('click', function () {
-      if (!window.IGMeet) { say('Google Meet helper not loaded yet.', true); return; }
+      if (!window.IGMeet) { manualBox.hidden = false; return; }
       startMeetBtn.disabled = true;
       startMeetBtn.textContent = 'Creating Meet Room...';
       window.IGMeet.createMeetSpace()
@@ -1401,13 +1455,16 @@
         })
         .catch(function (err) {
           startMeetBtn.disabled = false;
-          startMeetBtn.textContent = rec.meet_url ? 'New Meet Call' : 'Video Call (Google Meet)';
-          say((err && err.message) || 'Could not create Google Meet link.', true);
+          startMeetBtn.textContent = rec.meet_url ? 'Auto New Meet' : 'Video Call (Google Meet)';
+          manualBox.hidden = false;
+          say(((err && err.message) || 'Could not auto-create Google Meet room.') + ' Use "1. Open meet.google.com/new" and paste the link.', true);
         });
     });
     meetBtns.appendChild(startMeetBtn);
+    meetBtns.appendChild(manualToggleBtn);
     meetRow.appendChild(meetBtns);
     actions.appendChild(meetRow);
+    actions.appendChild(manualBox);
 
     // Approve & Reject buttons below Video Call
     var decRow = el('div', 'ad-kyc-decision-row');

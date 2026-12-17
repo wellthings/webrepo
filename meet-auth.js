@@ -1,93 +1,135 @@
-import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
-import {
-  getAuth,
-  GoogleAuthProvider,
-  signInWithPopup,
-  signOut as fbSignOut,
-  onAuthStateChanged
-} from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
+// Pure Google Identity Services (GIS) + Google Meet REST API v2 helper (no Firebase SDK)
+const MEET_SCOPE = 'https://www.googleapis.com/auth/meetings.space.created';
+const GIS_SRC = 'https://accounts.google.com/gsi/client';
 
-const SCOPES = [
-  'https://www.googleapis.com/auth/meetings.space.created'
-];
-
-let appPromise = null;
-let authInstance = null;
 let cachedAccessToken = null;
-let currentUser = null;
-let isSigningIn = false;
+let tokenExpiresAt = 0;
+let clientIdPromise = null;
+let gisLoadPromise = null;
+let tokenClient = null;
+let pendingResolve = null;
+let pendingReject = null;
 const listeners = new Set();
 
-function notify() {
-  const state = getState();
-  listeners.forEach((fn) => {
-    try { fn(state); } catch (e) {}
-  });
-}
-
-async function ensureAuth() {
-  if (authInstance) return authInstance;
-  if (!appPromise) {
-    appPromise = fetch('/firebase-applet-config.json', { cache: 'no-store' })
-      .then((res) => {
-        if (!res.ok) throw new Error('Google Meet configuration could not be loaded.');
-        return res.json();
-      })
-      .then((cfg) => {
-        const app = getApps().length ? getApp() : initializeApp(cfg);
-        authInstance = getAuth(app);
-        onAuthStateChanged(authInstance, (user) => {
-          currentUser = user || null;
-          if (!user) {
-            cachedAccessToken = null;
-          } else if (!cachedAccessToken && !isSigningIn) {
-            cachedAccessToken = null;
-          }
-          notify();
-        });
-        return authInstance;
-      });
-  }
-  return appPromise;
-}
-
 function getState() {
+  const valid = !!(cachedAccessToken && Date.now() < tokenExpiresAt);
   return {
-    connected: !!(currentUser && cachedAccessToken),
-    hasUser: !!currentUser,
-    email: (currentUser && currentUser.email) || '',
-    displayName: (currentUser && currentUser.displayName) || ''
+    connected: valid,
+    hasUser: valid,
+    email: valid ? 'Google Account Connected' : ''
   };
 }
 
-async function signIn() {
-  const auth = await ensureAuth();
-  const provider = new GoogleAuthProvider();
-  SCOPES.forEach((scope) => provider.addScope(scope));
-  provider.setCustomParameters({ prompt: 'consent select_account' });
+function notify() {
+  const st = getState();
+  listeners.forEach((fn) => {
+    try { fn(st); } catch (e) {}
+  });
+}
 
-  isSigningIn = true;
-  try {
-    const result = await signInWithPopup(auth, provider);
-    const credential = GoogleAuthProvider.credentialFromResult(result);
-    if (!credential || !credential.accessToken) {
-      throw new Error('Could not obtain Google Meet access permission. Please try again.');
-    }
-    currentUser = result.user;
-    cachedAccessToken = credential.accessToken;
-    notify();
-    return getState();
-  } finally {
-    isSigningIn = false;
+async function resolveClientId() {
+  if (window.SITE && window.SITE.googleClientId) {
+    return window.SITE.googleClientId;
   }
+  if (!clientIdPromise) {
+    clientIdPromise = fetch('/firebase-applet-config.json', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : {}))
+      .then((cfg) => (cfg && cfg.oAuthClientId) || '')
+      .catch(() => '');
+  }
+  return clientIdPromise;
+}
+
+function loadGisScript() {
+  if (window.google && window.google.accounts && window.google.accounts.oauth2) {
+    return Promise.resolve();
+  }
+  if (gisLoadPromise) return gisLoadPromise;
+  gisLoadPromise = new Promise((resolve, reject) => {
+    const existing = document.querySelector('script[data-ig-gis="1"]');
+    if (existing) {
+      existing.addEventListener('load', () => resolve());
+      existing.addEventListener('error', () => reject(new Error('Could not load Google Sign-In script.')));
+      return;
+    }
+    const s = document.createElement('script');
+    s.src = GIS_SRC;
+    s.async = true;
+    s.defer = true;
+    s.setAttribute('data-ig-gis', '1');
+    s.onload = () => resolve();
+    s.onerror = () => {
+      gisLoadPromise = null;
+      reject(new Error('Could not load Google Identity Services. Check your internet connection.'));
+    };
+    document.head.appendChild(s);
+  });
+  return gisLoadPromise;
+}
+
+async function ensureTokenClient() {
+  const clientId = await resolveClientId();
+  if (!clientId) {
+    throw new Error('Google Client ID is not configured.');
+  }
+  await loadGisScript();
+  if (!tokenClient) {
+    tokenClient = window.google.accounts.oauth2.initTokenClient({
+      client_id: clientId,
+      scope: MEET_SCOPE,
+      callback: (resp) => {
+        const res = pendingResolve;
+        const rej = pendingReject;
+        pendingResolve = null;
+        pendingReject = null;
+        if (!resp || resp.error || !resp.access_token) {
+          const msg = (resp && (resp.error_description || resp.error)) || 'Google authorization was cancelled.';
+          if (rej) rej(new Error(msg));
+          return;
+        }
+        cachedAccessToken = resp.access_token;
+        const ttlSec = Number(resp.expires_in) || 3500;
+        tokenExpiresAt = Date.now() + Math.max(60, ttlSec - 60) * 1000;
+        notify();
+        if (res) res(getState());
+      },
+      error_callback: (err) => {
+        const rej = pendingReject;
+        pendingResolve = null;
+        pendingReject = null;
+        const detail = (err && (err.message || err.type)) || 'Google popup could not open for this domain.';
+        if (rej) rej(new Error(detail));
+      }
+    });
+  }
+  return tokenClient;
+}
+
+async function signIn() {
+  const client = await ensureTokenClient();
+  return new Promise((resolve, reject) => {
+    pendingResolve = resolve;
+    pendingReject = reject;
+    try {
+      client.requestAccessToken({ prompt: cachedAccessToken ? '' : 'consent' });
+    } catch (e) {
+      pendingResolve = null;
+      pendingReject = null;
+      reject(e);
+    }
+  });
 }
 
 async function signOut() {
-  const auth = await ensureAuth();
+  const tok = cachedAccessToken;
   cachedAccessToken = null;
-  currentUser = null;
-  await fbSignOut(auth);
+  tokenExpiresAt = 0;
   notify();
+  if (tok && window.google && window.google.accounts && window.google.accounts.oauth2) {
+    try {
+      window.google.accounts.oauth2.revoke(tok, () => {});
+    } catch (e) {}
+  }
 }
 
 async function postCreateSpace(token, body) {
@@ -102,15 +144,13 @@ async function postCreateSpace(token, body) {
 }
 
 async function createMeetSpace() {
-  if (!cachedAccessToken) {
+  if (!cachedAccessToken || Date.now() >= tokenExpiresAt) {
     await signIn();
   }
   if (!cachedAccessToken) {
-    throw new Error('Please connect your Google account first to create a Google Meet KYC call.');
+    throw new Error('Please connect Google Meet first, or use Instant Meet Link.');
   }
 
-  // Try OPEN access type first so applicant can join seamlessly without waiting in lobby,
-  // and fall back to default {} if org policy restricts OPEN spaces.
   let res = await postCreateSpace(cachedAccessToken, { config: { accessType: 'OPEN' } });
   if (res.status === 400 || res.status === 403) {
     res = await postCreateSpace(cachedAccessToken, {});
@@ -118,13 +158,14 @@ async function createMeetSpace() {
 
   if (res.status === 401) {
     cachedAccessToken = null;
+    tokenExpiresAt = 0;
     notify();
-    throw new Error('Google Meet session expired. Please click Sign in with Google again.');
+    throw new Error('Google Meet permission expired. Please click Sign in with Google again.');
   }
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.meetingUri) {
-    const msg = (data && data.error && data.error.message) || 'Could not create Google Meet space.';
+    const msg = (data && data.error && data.error.message) || 'Could not create Google Meet room.';
     throw new Error(msg);
   }
 
@@ -132,7 +173,7 @@ async function createMeetSpace() {
     meet_url: data.meetingUri,
     meet_code: data.meetingCode || '',
     space_name: data.name || '',
-    created_by: (currentUser && currentUser.email) || ''
+    created_by: 'Google Meet API'
   };
 }
 
@@ -143,11 +184,9 @@ function subscribe(fn) {
   return () => listeners.delete(fn);
 }
 
-ensureAuth().catch(() => {});
-
 window.IGMeet = {
-  SCOPES,
-  init: ensureAuth,
+  SCOPES: [MEET_SCOPE],
+  init: ensureTokenClient,
   getState,
   signIn,
   signOut,
