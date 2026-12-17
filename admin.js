@@ -3,7 +3,7 @@
   var TOKEN_KEY = 'ig_admin_token';
   var ACTIVE_KEY = 'ig_admin_session_token';
   var META_KEY = 'ig_admin_meta';
-  var IDLE_TIMEOUT_MS = 60 * 1000;
+  var IDLE_TIMEOUT_MS = 30 * 1000;
   var CHANNEL_NAME = 'ig_admin_presence';
   var EXIT_PAGE = 'index.html';
   var MODE_LABEL = { new: 'New', repair: 'Repairing', renovation: 'Renovation', full_interior: 'Full interior' };

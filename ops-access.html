@@ -72,7 +72,7 @@
       var busy = false;
 
       var META_KEY = 'ig_admin_meta';
-      var IDLE_TIMEOUT_MS = 60 * 1000;
+      var IDLE_TIMEOUT_MS = 30 * 1000;
       var CHANNEL_NAME = 'ig_admin_presence';
 
       function readMeta() {
@@ -114,49 +114,6 @@
         }
       }
 
-      function isMetaExpired(meta) {
-        if (!meta || !meta.lastActive) return true;
-        var now = Date.now();
-        if (now - Number(meta.lastActive) >= IDLE_TIMEOUT_MS) return true;
-        if (meta.hiddenAt && (now - Number(meta.hiddenAt) >= IDLE_TIMEOUT_MS)) return true;
-        if (meta.closedAt && (now - Number(meta.closedAt) >= IDLE_TIMEOUT_MS)) return true;
-        return false;
-      }
-
-      function pingActiveAdminTab(timeoutMs) {
-        return new Promise(function (resolve) {
-          if (typeof BroadcastChannel !== 'function') { resolve(false); return; }
-          var done = false;
-          var bc;
-          try {
-            bc = new BroadcastChannel(CHANNEL_NAME);
-            bc.onmessage = function (ev) {
-              if (!done && ev && ev.data && ev.data.type === 'pong') {
-                done = true;
-                try { bc.close(); } catch (e) {}
-                resolve(true);
-              }
-            };
-            bc.postMessage({ type: 'ping', ts: Date.now() });
-          } catch (e) {
-            resolve(false);
-            return;
-          }
-          setTimeout(function () {
-            if (!done) {
-              done = true;
-              try { bc.close(); } catch (e) {}
-              resolve(false);
-            }
-          }, timeoutMs || 320);
-        });
-      }
-
-      function lockRoute() {
-        if (card) card.remove();
-        if (blocked) blocked.hidden = false;
-      }
-
       function openRoute() {
         if (blocked) blocked.hidden = true;
         if (card) card.hidden = false;
@@ -190,43 +147,9 @@
         });
       }
 
-      // Guard: clear stale/closed/expired admin sessions so user is never locked out,
-      // and only lock route if a live admin tab is actively open right now.
-      var existingToken = '';
-      try {
-        existingToken = sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(ACTIVE_KEY) || '';
-      } catch (e) { existingToken = ''; }
-      var existingMeta = readMeta();
-
-      if (!existingToken || !API) {
-        clearStored(false);
-        openRoute();
-      } else if (isMetaExpired(existingMeta)) {
-        clearStored(true);
-        openRoute();
-      } else {
-        pingActiveAdminTab(320).then(function (hasLiveTab) {
-          if (!hasLiveTab) {
-            clearStored(true);
-            openRoute();
-            return;
-          }
-          fetch(API + '/admin/me', {
-            headers: { Authorization: 'Bearer ' + existingToken }
-          })
-            .then(function (r) {
-              if (r.ok) {
-                lockRoute();
-              } else {
-                clearStored(false);
-                openRoute();
-              }
-            })
-            .catch(function () {
-              lockRoute();
-            });
-        });
-      }
+      // Always clear and show login route on ops-access.html so admin login is always accessible
+      clearStored(true);
+      openRoute();
 
       if (toggle) {
         toggle.addEventListener('click', function () {
