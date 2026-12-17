@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SI Portal | Interagood</title>
+  <meta name="description" content="Interagood Site Inspector portal.">
+  <meta name="theme-color" content="#0b1f3a">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css?v=20261106-g">
+  <link rel="stylesheet" href="partner.css?v=20261217a">
+</head>
+<body class="pp">
+  <header class="pp-header">
+    <div class="container pp-header-inner">
+      <a class="brand" href="index.html" aria-label="Interagood home"><span class="brand-name">Interagood</span></a>
+      <button type="button" class="link-btn" id="si-logout-btn">Logout</button>
+    </div>
+  </header>
+
+  <main class="pp-main">
+    <div class="pp-wrap">
+      <section class="signup-card" aria-labelledby="si-portal-title">
+        <div class="signup-head">
+          <h2 id="si-portal-title">Site Inspector Portal</h2>
+          <p id="si-portal-sub">Signed in successfully.</p>
+        </div>
+        <dl class="bc-details" style="padding: 8px 0 0;">
+          <div><dt>Role</dt><dd>Site Inspector (SI)</dd></div>
+          <div><dt>Mobile</dt><dd id="si-info-phone">-</dd></div>
+          <div><dt>Username</dt><dd id="si-info-user">-</dd></div>
+        </dl>
+      </section>
+    </div>
+  </main>
+
+  <script src="config.js?v=20261208a"></script>
+  <script src="si-dashboard.js?v=20261217a"></script>
+</body>
+</html>

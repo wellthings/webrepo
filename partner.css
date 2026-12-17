@@ -83,7 +83,11 @@ body.pp { background: #f5f6f8; }
 .step-locked h2 { margin: 0 0 2px; font-size: 1.05rem; }
 .step-locked p { overflow-wrap: anywhere; font-size: 0.88rem; }
 #step-role { position: relative; }
-.locked-login { display: block; text-align: right; margin-bottom: 8px; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; color: var(--blue, #1a56db); text-decoration: none; }
+.role-top-actions { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+.locked-login { display: inline-flex; align-items: center; justify-content: center; margin-bottom: 0; padding: 6px 12px; border-radius: 8px; border: 1.5px solid #dbe4f0; background: #fff; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; color: var(--blue, #1a56db); text-decoration: none; transition: border-color 0.15s, background 0.15s; }
+.locked-login:hover { border-color: #b7c8e0; background: #f8fafc; }
+.locked-login.si-login-trigger { border-color: rgba(247, 127, 0, 0.45); background: var(--orange-soft, #fff5eb); color: var(--orange-dark, #c85a00); }
+.locked-login.si-login-trigger:hover { border-color: var(--orange, #f77f00); background: #ffecd8; }
 
 .input select, .input textarea { min-width: 0; width: 100%; margin: 0; padding: 0; border: 0; background: transparent; outline: 0; font: inherit; color: var(--ink); }
 .input select { min-height: 44px; }
@@ -174,11 +178,15 @@ body.pp { background: #f5f6f8; }
 .pay-btn { margin-top: 16px; }
 #dl-link { display: block; text-align: center; text-decoration: none; }
 
-/* admin login (opened from the LOGIN link) */
+/* admin / partner / SI login (opened from the LOGIN / SI LOGIN links) */
 body.pp.logging-in .pp-wrap > section:not(#step-login) { display: none; }
-#step-login .btn-sm { margin-top: 8px; }
-#step-login .btn { width: 100%; }
-#step-login .btn:disabled { opacity: 0.55; cursor: default; }
+body.pp.si-logging-in .pp-wrap > section:not(#step-si-login) { display: none; }
+#step-login .btn-sm,
+#step-si-login .btn-sm { margin-top: 8px; }
+#step-login .btn,
+#step-si-login .btn { width: 100%; }
+#step-login .btn:disabled,
+#step-si-login .btn:disabled { opacity: 0.55; cursor: default; }
 
 /* Onboarding strict warning, helpful tips, skill level radio group */
 .warn-banner { padding: 14px 16px; border-radius: 12px; border: 1.5px solid #f5b7b1; background: #fdf2f2; color: #7f1d1d; font-size: 0.88rem; line-height: 1.5; margin-bottom: 18px; }

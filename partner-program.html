@@ -13,7 +13,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Interagood">
   <link rel="stylesheet" href="style.css?v=20261106-g">
-  <link rel="stylesheet" href="partner.css?v=20261213c">
+  <link rel="stylesheet" href="partner.css?v=20261217a">
 </head>
 <body class="pp">
   <header class="pp-header">
@@ -26,8 +26,9 @@
   <main class="pp-main">
     <div class="pp-wrap">
       <section id="step-role" aria-labelledby="pp-title">
-        <div class="role-top-actions" style="display:flex;justify-content:flex-end;gap:12px;margin-bottom:12px;">
-          <a class="locked-login" href="#login" id="top-login" style="font-weight:700;padding:4px 10px;border-radius:6px;text-decoration:none;font-size:0.82rem;">LOGIN</a>
+        <div class="role-top-actions">
+          <a class="locked-login" href="#login" id="top-login">LOGIN</a>
+          <a class="locked-login si-login-trigger" href="#si-login" id="top-si-login">SI LOGIN</a>
         </div>
         <h1 id="pp-title">Join Interagood</h1>
         <p class="pp-sub">Choose how you want to join. Partners, suppliers and architects get their own control panel.</p>
@@ -105,6 +106,32 @@
           <button type="submit" class="btn" id="lg-submit" disabled>Login</button>
         </form>
         <p style="margin-top:16px;text-align:center;font-size:0.9rem;color:#6b7a90">New here? <button type="button" class="link-btn" id="lg-signup">Create an account</button></p>
+      </section>
+
+      <section id="step-si-login" class="signup-card" hidden aria-labelledby="si-login-title">
+        <div class="signup-head">
+          <h2 id="si-login-title">SI Login</h2>
+          <p>Sign in to your Site Inspector account. <button type="button" class="link-btn" id="si-login-back">Back</button></p>
+        </div>
+        <form id="si-login-form" novalidate autocomplete="off">
+          <div class="field">
+            <label for="si-lg-phone">Mobile number</label>
+            <div class="input"><span class="prefix">+91</span><input id="si-lg-phone" type="tel" inputmode="numeric" maxlength="10" placeholder="10 digit mobile number" autocomplete="off"></div>
+          </div>
+          <div class="field">
+            <label for="si-lg-pass">Password</label>
+            <div class="input">
+              <input id="si-lg-pass" type="password" maxlength="100" placeholder="Enter your password" autocomplete="current-password">
+              <button type="button" class="eye" id="si-lg-toggle-pass" aria-label="Show password" aria-pressed="false">
+                <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.500-7 10-7 10 7 10 7-3.500 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg class="eye-off" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M3 3l18 18M10.600 6.100A9.600 9.600 0 0112 6c6.500 0 10 6 10 6a17 17 0 01-3.200 3.800M6.600 6.600A16.500 16.500 0 002 12s3.500 6 10 6a9.700 9.700 0 004.200-1M9.900 9.900a3 3 0 004.200 4.200"/></svg>
+              </button>
+            </div>
+          </div>
+          <p class="hint" id="si-lg-msg" role="alert" aria-live="polite"></p>
+          <p class="form-error" id="si-lg-error" role="alert" hidden></p>
+          <button type="submit" class="btn" id="si-lg-submit" disabled>Login as SI</button>
+        </form>
       </section>
 
       <section id="step-signup" class="signup-card" hidden aria-labelledby="signup-title">
@@ -275,7 +302,7 @@
   <script src="config.js?v=20261208a"></script>
   <script src="partner.js?v=20261126a"></script>
   <script src="profile.js?v=20261213f"></script>
-  <script src="user-login.js?v=20261116b"></script>
+  <script src="user-login.js?v=20261217a"></script>
   <script src="pwa.js?v=20261207a"></script>
 </body>
 </html>
