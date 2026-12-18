@@ -6,8 +6,7 @@
 
   var state = { role: null, phoneOk: false, verified: true, otpToken: 'test_token', usernameOk: false, passwordOk: false };
   var el = {
-    stepRole: $('step-role'), stepKyc: $('step-kyc-guide'), stepSignup: $('step-signup'), stepDone: $('step-done'),
-    kycRole: $('kyc-guide-role'), kycProceed: $('kyc-proceed-btn'), kycBack: $('kyc-back-btn'),
+    stepRole: $('step-role'), stepSignup: $('step-signup'), stepDone: $('step-done'),
     chosen: $('chosen-role'), phone: $('phone'), phoneHint: $('phone-hint'), send: $('send-otp'),
     otpField: $('otp-field'), otp: $('otp'), otpHint: $('otp-hint'), verify: $('verify-otp'), resend: $('resend-otp'),
     username: $('username'), usernameHint: $('username-hint'), password: $('password'), passwordHint: $('password-hint'),
@@ -50,7 +49,7 @@
     return wrapped;
   }
 
-  // role selection -> opens Video Call KYC Guide before Signup
+  // role selection -> opens Signup directly
   var cards = Array.prototype.slice.call(document.querySelectorAll('.role-card'));
   cards.forEach(function (card) {
     card.addEventListener('click', function () {
@@ -59,30 +58,11 @@
       state.role = role;
       cards.forEach(function (c) { c.setAttribute('aria-checked', c === card ? 'true' : 'false'); });
       el.chosen.textContent = ROLE_LABELS[role] || role;
-      if (el.kycRole) el.kycRole.textContent = (ROLE_LABELS[role] || role) + ' Onboarding Guide';
-      el.stepSignup.hidden = true;
-      if (el.stepKyc) {
-        el.stepKyc.hidden = false;
-        el.stepKyc.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      } else {
-        el.stepSignup.hidden = false;
-        el.stepSignup.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    });
-  });
-  if (el.kycProceed) {
-    el.kycProceed.addEventListener('click', function () {
-      el.stepKyc.hidden = true;
+      el.stepRole.hidden = true;
       el.stepSignup.hidden = false;
       el.stepSignup.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
-  }
-  if (el.kycBack) {
-    el.kycBack.addEventListener('click', function () {
-      el.stepKyc.hidden = true;
-      el.stepRole.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-  }
+  });
   $('change-role').addEventListener('click', function () {
     el.stepSignup.hidden = true;
     el.stepRole.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -280,7 +260,6 @@
         }));
       } catch (err) { /* storage unavailable */ }
       el.stepRole.hidden = el.stepSignup.hidden = true;
-      if (el.stepKyc) el.stepKyc.hidden = true;
       $('done-summary').textContent = (ROLE_LABELS[state.role] || state.role) + ' - +91 ' + ph.slice(0, 3) + 'XXXXXXX - ' + un.slice(0, 2) + 'XXXX';
       el.stepDone.hidden = false;
       $('step-business').hidden = false;
@@ -323,7 +302,7 @@
             : Promise.resolve(null);
           kycP.then(function (rec) {
             var evName = (rec && rec.status === 'approved') ? 'ig:show-onboarding-card' : 'ig:show-kyc';
-            setTimeout(function () { document.dispatchEvent(new CustomEvent(evName, { detail: { card: sp } })); }, 30);
+            setTimeout(function () { document.dispatchEvent(new CustomEvent(evName, { detail: { card: Object.assign({}, sp, rec || {}) } })); }, 30);
           });
         } else {
           $('step-business').hidden = false;

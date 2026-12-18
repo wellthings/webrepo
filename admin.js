@@ -21,7 +21,7 @@
     decline: { title: 'Decline', sub: 'Declined assignments ready for re-assignment' },
     si: { title: 'SI', sub: 'Site Inspection records' },
     'si-creation': { title: 'SI Creation', sub: 'Create and manage Site Inspections' },
-    verification: { title: 'Verification', sub: 'Partner, Architect & Document verification' },
+    verification: { title: 'Verification', sub: 'Partner, Supplier & Architect document verification' },
     enquiry: { title: 'Enquiry', sub: 'Incoming enquiries and contact requests' }
   };
   var $ = function (id) { return document.getElementById(id); };
@@ -957,7 +957,7 @@
     top.appendChild(head);
 
     var right = el('div', 'ad-right');
-    if (u.kyc_approved || u.kyc_status === 'approved') right.appendChild(el('span', 'ad-tag st-closed', 'KYC Approved'));
+    if (u.kyc_approved || u.kyc_status === 'approved') right.appendChild(el('span', 'ad-tag st-closed', 'Verified'));
     if (u.is_busy) right.appendChild(el('span', 'ad-tag st-busy', 'Busy'));
     right.appendChild(el('span', 'ad-tag ' + (u.is_online ? 'st-online' : 'st-offline'), u.is_online ? 'Online' : 'Offline'));
     top.appendChild(right);
@@ -1178,7 +1178,7 @@
         if (r.reference_number && !match.reference_number) match.reference_number = r.reference_number;
         return;
       }
-      var synthetic = {
+      base.push({
         id: uid || r.id,
         uuid: uid,
         role: r.role || 'partner',
@@ -1196,8 +1196,7 @@
         is_online: false,
         is_busy: false,
         kyc_approved: true
-      };
-      base.push(synthetic);
+      });
     });
     return base;
   }
@@ -1238,7 +1237,7 @@
     }).catch(function () { assignablePros = []; });
   }
 
-  // ---- Admin Verification (Request & Reject sub-sections, Extend/Less details, Share Call Link, Approve/Reject) ----
+  // ---- Admin Document Verification (Request & Reject tabs, Extend Details, Photo Zoom, Reference Number, Approve/Reject) ----
   var kycSubSection = 'request'; // 'request' | 'reject'
   var expandedKycIds = {};
   var imgModal = $('ad-img-modal');
@@ -1252,120 +1251,129 @@
     imgFull.src = src;
     imgModal.hidden = false;
   }
-  if (imgClose) {
-    imgClose.addEventListener('click', function () {
-      if (imgModal) imgModal.hidden = true;
-      if (imgFull) imgFull.removeAttribute('src');
-    });
+  function closeImgModal() {
+    if (!imgModal) return;
+    imgModal.hidden = true;
+    if (imgFull) imgFull.removeAttribute('src');
   }
-  if (imgModal) {
-    imgModal.addEventListener('click', function (e) {
-      if (e.target === imgModal) {
-        imgModal.hidden = true;
-        if (imgFull) imgFull.removeAttribute('src');
-      }
-    });
-  }
+  if (imgClose) imgClose.addEventListener('click', closeImgModal);
+  if (imgModal) imgModal.addEventListener('click', function (e) { if (e.target === imgModal) closeImgModal(); });
 
   function verificationCard(rec, queueIndex) {
-    var card = el('article', 'ad-card');
     var st = rec.status || 'pending';
+    var card = el('article', 'ad-card');
     var isExpanded = !!expandedKycIds[rec.id];
 
-    // Compact ("less") header always visible
     var top = el('div', 'ad-top');
     var head = el('div');
-    var numPrefix = st === 'pending' ? ('#' + (queueIndex + 1) + ' · ') : '';
-    head.appendChild(el('span', 'ad-no', numPrefix + (rec.full_name || rec.business_name || rec.username || 'Applicant') + ' '));
+    if (st === 'pending' && queueIndex >= 0) {
+      head.appendChild(el('span', 'ad-chip', '#' + (queueIndex + 1)));
+      head.appendChild(document.createTextNode(' '));
+    }
+    head.appendChild(el('span', 'ad-no', (rec.business_name || rec.full_name || 'Applicant') + ' '));
     head.appendChild(el('span', 'ad-chip', (rec.role || 'partner').toUpperCase()));
-    if (rec.phone) head.appendChild(el('span', 'ad-chip', '+91 ' + rec.phone));
-    head.appendChild(el('span', 'ad-when', ' ' + when(rec.requested_at || rec.updated_at)));
+    if (rec.ig_id) head.appendChild(el('span', 'ad-chip', rec.ig_id));
     top.appendChild(head);
 
     var right = el('div', 'ad-right');
-    var tagCls = st === 'rejected' ? 'st-cancelled' : (rec.meet_url ? 'st-contacted' : 'st-new');
-    var tagTxt = st === 'rejected' ? 'Rejected' : (rec.meet_url ? 'KYC Started' : 'Request');
-    right.appendChild(el('span', 'ad-tag ' + tagCls, tagTxt));
-
-    var extBtn = el('button', 'ad-u-btn', isExpanded ? 'Less Details' : 'Extend Details');
-    extBtn.type = 'button';
-    right.appendChild(extBtn);
+    var tagTxt = st === 'rejected' ? 'Rejected' : 'Pending';
+    right.appendChild(el('span', 'ad-tag ' + (st === 'rejected' ? 'st-cancelled' : 'st-new'), tagTxt));
+    right.appendChild(el('span', 'ad-when', when(rec.requested_at || rec.reviewed_at)));
     top.appendChild(right);
     card.appendChild(top);
 
-    // Collapsible full details + Aadhaar Front/Back + Selfie (hidden when "less")
+    var summaryGrid = el('div', 'ad-grid');
+    summaryGrid.appendChild(line('Full Name (Aadhaar)', rec.full_name || '-'));
+    summaryGrid.appendChild(line('Mobile', phoneLink(rec.phone)));
+    summaryGrid.appendChild(line('City / State', [rec.city, rec.state].filter(Boolean).join(', ') || rec.address || '-'));
+
+    var extendWrap = el('div');
+    extendWrap.appendChild(el('p', 'ad-label', 'Full Details & Documents'));
+    var extendBtn = el('button', 'ad-u-btn', isExpanded ? 'Less Details ▲' : 'Extend Details ▼');
+    extendBtn.type = 'button';
+    extendWrap.appendChild(extendBtn);
+    summaryGrid.appendChild(extendWrap);
+    card.appendChild(summaryGrid);
+
     var detailsBox = el('div', 'ad-kyc-details');
     detailsBox.hidden = !isExpanded;
 
-    detailsBox.appendChild(el('p', 'ad-sub', 'Applicant Details'));
     var grid = el('div', 'ad-grid');
-    grid.appendChild(line('Full Name (Aadhaar)', rec.full_name || '-'));
-    grid.appendChild(line('DOB & Age', (rec.date_of_birth || '-') + (rec.age != null ? ' (' + rec.age + ' yrs)' : '')));
-    grid.appendChild(line('Mobile', phoneLink(rec.phone)));
-    grid.appendChild(line('Username & IG ID', (rec.username ? '@' + rec.username : '-') + (rec.ig_id ? ' · ' + rec.ig_id : '')));
-    grid.appendChild(line('Business / Shop', rec.business_name || '-'));
-    if (rec.role === 'partner' || rec.role === 'supplier') {
-      grid.appendChild(line('Category', rec.category_name || '-'));
-    }
-    if (rec.role === 'partner' || rec.role === 'architect') {
-      grid.appendChild(line('Skill / Level', rec.skill_level || 'intermediate'));
-    }
+    grid.appendChild(line('Business Name', rec.business_name || '-'));
+    grid.appendChild(line('Date of Birth & Age', (rec.date_of_birth || '-') + (rec.age ? ' (' + rec.age + ' yrs)' : '')));
+    grid.appendChild(line('Username', '@' + (rec.username || '-')));
+    if (rec.role === 'partner' || rec.role === 'supplier') grid.appendChild(line('Category', rec.category_name || '-'));
+    if (rec.role === 'partner' || rec.role === 'architect') grid.appendChild(line('Level', rec.skill_level || 'intermediate'));
     if (rec.role === 'partner') {
-      grid.appendChild(line('Solo / Team', rec.has_team ? ('Team' + (rec.team_members_count ? ' (' + rec.team_members_count + ')' : '')) : 'Solo'));
+      grid.appendChild(line('Work Mode', rec.has_team ? ('Team (' + (rec.team_members_count || '-') + ' members)') : 'Solo'));
     }
     if (rec.role === 'architect') {
-      grid.appendChild(line('Experience & Courses', (rec.experience_years != null ? rec.experience_years + ' yr(s)' : '-') + ' · ' + (rec.courses_completed || '-')));
+      grid.appendChild(line('Experience', (rec.experience_years === 0 || rec.experience_years) ? (rec.experience_years + ' years') : '-'));
+      grid.appendChild(line('Courses', rec.courses_completed || '-'));
       grid.appendChild(line('Design Software', rec.design_software || '-'));
     }
     if (rec.role === 'supplier') {
-      grid.appendChild(line('Shop History', rec.shop_years != null ? rec.shop_years + ' yr(s)' : '-'));
+      grid.appendChild(line('Shop History', (rec.shop_years === 0 || rec.shop_years) ? (rec.shop_years + ' years active') : '-'));
     }
-    grid.appendChild(line('Address', [rec.address, rec.city, rec.state, rec.pincode].filter(Boolean).join(', ') || '-'));
+    grid.appendChild(line('Full Address', [rec.address, rec.city, rec.state, rec.pincode].filter(Boolean).join(', ') || '-'));
+    if (rec.rejection_reason) grid.appendChild(line('Rejection Reason', rec.rejection_reason));
     detailsBox.appendChild(grid);
 
-    detailsBox.appendChild(el('p', 'ad-sub', 'Aadhaar Front / Back & Current Selfie'));
+    if (rec.profile_photo_url || rec.banner_url) {
+      var mediaRow = el('div', 'ad-grid');
+      mediaRow.style.marginTop = '10px';
+      if (rec.profile_photo_url) {
+        var pfBtn = el('button', 'ad-u-btn', 'View Profile Photo');
+        pfBtn.type = 'button';
+        pfBtn.addEventListener('click', function () { openImgModal('Profile Photo — ' + (rec.full_name || ''), rec.profile_photo_url); });
+        mediaRow.appendChild(pfBtn);
+      }
+      if (rec.banner_url) {
+        var bnBtn = el('button', 'ad-u-btn', 'View Banner Photo');
+        bnBtn.type = 'button';
+        bnBtn.addEventListener('click', function () { openImgModal('Banner Photo — ' + (rec.business_name || ''), rec.banner_url); });
+        mediaRow.appendChild(bnBtn);
+      }
+      detailsBox.appendChild(mediaRow);
+    }
+
+    detailsBox.appendChild(el('p', 'ad-sub', 'Uploaded Verification Documents (Tap to Zoom)'));
     var docsGrid = el('div', 'ad-kyc-docs');
     [
-      ['Aadhaar Front', rec.aadhaar_front_url],
-      ['Aadhaar Back', rec.aadhaar_back_url],
+      ['Aadhaar Photo (Front)', rec.aadhaar_front_url],
+      ['Aadhaar Photo (Back)', rec.aadhaar_back_url],
       ['Current Selfie', rec.selfie_url]
-    ].forEach(function (pair) {
+    ].forEach(function (docPair) {
       var box = el('div', 'ad-kyc-doc');
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      var im = document.createElement('img');
-      im.src = pair[1] || 'assets/logo-square.png';
-      im.alt = pair[0];
-      im.onerror = function () { im.onerror = null; im.src = 'assets/logo-square.png'; };
-      btn.appendChild(im);
-      btn.addEventListener('click', function () {
-        if (pair[1]) openImgModal((rec.full_name || 'Applicant') + ' · ' + pair[0], pair[1]);
-      });
-      box.appendChild(btn);
+      if (docPair[1]) {
+        var zBtn = document.createElement('button');
+        zBtn.type = 'button';
+        var im = document.createElement('img');
+        im.src = docPair[1];
+        im.alt = docPair[0];
+        zBtn.appendChild(im);
+        zBtn.addEventListener('click', function () { openImgModal(docPair[0] + ' — ' + (rec.full_name || ''), docPair[1]); });
+        box.appendChild(zBtn);
+      } else {
+        box.appendChild(el('p', 'ad-empty', 'Not uploaded'));
+      }
       var cap = el('div', 'ad-kyc-doc-cap');
-      cap.appendChild(el('span', '', pair[0]));
-      cap.appendChild(el('span', '', pair[1] ? 'Zoom' : 'Missing'));
-      box.appendChild(cap);
+      cap.appendChild(el('span', '', docPair[0]));
       docsGrid.appendChild(box);
+      cap.appendChild(el('span', 'ad-when', docPair[1] ? 'Zoom' : '-'));
+      box.appendChild(cap);
     });
     detailsBox.appendChild(docsGrid);
     card.appendChild(detailsBox);
 
-    extBtn.addEventListener('click', function () {
+    extendBtn.addEventListener('click', function () {
       var next = !expandedKycIds[rec.id];
       expandedKycIds[rec.id] = next;
       detailsBox.hidden = !next;
-      extBtn.textContent = next ? 'Less Details' : 'Extend Details';
+      extendBtn.textContent = next ? 'Less Details ▲' : 'Extend Details ▼';
     });
 
-    if (st === 'rejected' && rec.rejection_reason) {
-      var rejNote = el('p', 'ad-when', 'Reason: ' + rec.rejection_reason);
-      rejNote.style.color = '#b91c1c';
-      rejNote.style.marginTop = '10px';
-      card.appendChild(rejNote);
-    }
-
-    // Actions: Start KYC (1-click permanent Meet) + Reference Number + Approve / Reject
+    // Actions: Reference Number + Approve / Reject (no video call)
     var actions = el('div', 'ad-kyc-actions');
 
     var refRow = el('div', 'ad-kyc-ref-row');
@@ -1373,164 +1381,121 @@
     var refInput = document.createElement('input');
     refInput.type = 'text';
     refInput.className = 'ad-kyc-ref-input';
-    refInput.maxLength = 80;
-    refInput.placeholder = 'Enter Reference Number before Approve...';
+    refInput.placeholder = 'Enter reference number (saved in profile on approve)...';
     refInput.value = rec.reference_number || '';
-    refInput.id = 'kyc-ref-' + String(rec.id || '').replace(/[^a-zA-Z0-9_-]/g, '');
-    refLabel.setAttribute('for', refInput.id);
-    refInput.addEventListener('input', function () {
-      refInput.style.borderColor = '';
-    });
+    var refInputId = 'kyc-ref-' + String(rec.id || '').replace(/[^a-zA-Z0-9_-]/g, '');
+    refInput.id = refInputId;
+    refLabel.htmlFor = refInputId;
     refRow.appendChild(refLabel);
     refRow.appendChild(refInput);
     actions.appendChild(refRow);
 
     var decRow = el('div', 'ad-kyc-decision-row');
-
-    if (st !== 'rejected') {
-      var defaultMeet = (window.IGKycStore && window.IGKycStore.DEFAULT_MEET_URL) || 'https://meet.google.com/uzz-dngy-zbp';
-      var activeMeet = rec.meet_url || defaultMeet;
-      var codeMatch = activeMeet.match(/meet\.google\.com\/([a-z0-9-]+)/i);
-
-      var startBtn = el('a', 'ad-btn-meet', rec.meet_url ? 'Rejoin KYC' : 'Start KYC');
-      startBtn.href = activeMeet;
-      startBtn.target = '_blank';
-      startBtn.rel = 'noopener noreferrer';
-      startBtn.style.flex = '1';
-      startBtn.style.minWidth = '140px';
-      startBtn.style.minHeight = '42px';
-      startBtn.style.justifyContent = 'center';
-
-      startBtn.addEventListener('click', function () {
-        startBtn.textContent = 'Opening Meet...';
-        window.IGKycStore.attachMeetLink(rec.id, {
-          meet_url: activeMeet,
-          meet_code: codeMatch ? codeMatch[1] : 'uzz-dngy-zbp',
-          created_by: 'Admin'
-        }, token).then(function () {
-          say('KYC video call started! Partner ko Join for KYC button mil gaya hai.');
-          load('verification');
-        }).catch(function (err) {
-          startBtn.textContent = rec.meet_url ? 'Rejoin KYC' : 'Start KYC';
-          say((err && err.message) || 'Could not notify partner.', true);
-        });
-      });
-
-      decRow.appendChild(startBtn);
-    }
-
-    var appBtn = el('button', 'ad-btn-approve', 'Approve');
+    var appBtn = el('button', 'ad-btn-approve', 'Approve & Save Profile');
     appBtn.type = 'button';
-
-    var rejBtn = el('button', 'ad-btn-reject', st === 'rejected' ? 'Move to Request' : 'Reject');
+    var rejBtn = el('button', 'ad-btn-reject', st === 'rejected' ? 'Restore to Request' : 'Reject');
     rejBtn.type = 'button';
+    decRow.appendChild(appBtn);
+    decRow.appendChild(rejBtn);
+    actions.appendChild(decRow);
 
     var rejBox = el('div', 'ad-reject-box');
     rejBox.hidden = true;
     var rejInput = document.createElement('input');
     rejInput.type = 'text';
-    rejInput.maxLength = 240;
-    rejInput.placeholder = 'Rejection reason (optional)...';
-    var rejConfirm = el('button', 'ad-btn-reject', 'Confirm Reject');
+    rejInput.placeholder = 'Reason for rejection (e.g. Blurry Aadhaar photo, selfie mismatch)...';
+    var rejConfirm = el('button', 'ad-u-btn primary', 'Confirm Reject');
     rejConfirm.type = 'button';
-    rejConfirm.style.flex = '0 0 auto';
-    rejConfirm.style.minHeight = '36px';
     var rejCancel = el('button', 'ad-u-btn', 'Cancel');
     rejCancel.type = 'button';
     rejBox.appendChild(rejInput);
     rejBox.appendChild(rejConfirm);
     rejBox.appendChild(rejCancel);
+    actions.appendChild(rejBox);
 
     appBtn.addEventListener('click', function () {
+      if (!window.IGKycStore) return;
       var refNo = (refInput.value || '').trim();
-      if (!refNo) {
-        refInput.style.borderColor = '#dc2626';
-        refInput.focus();
-        say('Approve karne ke liye pehle Reference Number daalein.', true);
-        return;
-      }
       appBtn.disabled = true;
       rejBtn.disabled = true;
-      refInput.disabled = true;
-      appBtn.textContent = 'Approving...';
+      appBtn.textContent = 'Approving & Saving...';
       window.IGKycStore.decide(rec.id, 'approved', '', token, refNo)
         .then(function () {
           delete expandedKycIds[rec.id];
-          say('Approved (Ref: ' + refNo + ')! User profile save ho gayi hai aur approval notification bhej diya gaya hai.');
+          say('Approved! Profile save ho gaya hai' + (refNo ? ' (Ref: ' + refNo + ')' : '') + ' aur Partner/User ko notification chali gayi hai.');
           load('verification');
           refreshDrawerCounts();
         })
         .catch(function (err) {
           appBtn.disabled = false;
           rejBtn.disabled = false;
-          refInput.disabled = false;
-          appBtn.textContent = 'Approve';
-          say((err && err.message) || 'Could not approve KYC.', true);
+          appBtn.textContent = 'Approve & Save Profile';
+          say((err && err.message) || 'Could not approve verification.', true);
         });
     });
 
-    rejBtn.addEventListener('click', function () {
-      if (st === 'rejected') {
+    if (st === 'rejected') {
+      rejBtn.addEventListener('click', function () {
+        if (!window.IGKycStore) return;
         rejBtn.disabled = true;
+        rejBtn.textContent = 'Restoring...';
         window.IGKycStore.decide(rec.id, 'pending', '', token)
           .then(function () {
-            say('Moved back to Request queue.');
+            say('Record restored to Verification -> Request.');
             load('verification');
             refreshDrawerCounts();
           })
           .catch(function (err) {
             rejBtn.disabled = false;
-            say((err && err.message) || 'Could not restore request.', true);
+            rejBtn.textContent = 'Restore to Request';
+            say((err && err.message) || 'Could not restore.', true);
           });
-        return;
-      }
-      rejBox.hidden = !rejBox.hidden;
-      if (!rejBox.hidden) rejInput.focus();
-    });
-    rejCancel.addEventListener('click', function () {
-      rejBox.hidden = true;
-    });
-    rejConfirm.addEventListener('click', function () {
-      var reason = (rejInput.value || '').trim() || 'Documents or video KYC rejected by Admin.';
-      rejConfirm.disabled = true;
-      appBtn.disabled = true;
-      window.IGKycStore.decide(rec.id, 'rejected', reason, token)
-        .then(function () {
-          delete expandedKycIds[rec.id];
-          say('Rejected! Record Verification -> Reject section me move ho gaya hai.');
-          load('verification');
-          refreshDrawerCounts();
-        })
-        .catch(function (err) {
-          rejConfirm.disabled = false;
-          appBtn.disabled = false;
-          say((err && err.message) || 'Could not reject KYC.', true);
-        });
-    });
+      });
+    } else {
+      rejBtn.addEventListener('click', function () {
+        rejBox.hidden = false;
+        rejInput.focus();
+      });
+      rejCancel.addEventListener('click', function () {
+        rejBox.hidden = true;
+      });
+      rejConfirm.addEventListener('click', function () {
+        if (!window.IGKycStore) return;
+        var reason = (rejInput.value || '').trim() || 'Documents rejected by Admin. Please re-upload clear photos.';
+        rejConfirm.disabled = true;
+        rejConfirm.textContent = 'Rejecting...';
+        window.IGKycStore.decide(rec.id, 'rejected', reason, token)
+          .then(function () {
+            delete expandedKycIds[rec.id];
+            say('Rejected! Record Verification -> Reject section me move ho gaya hai.');
+            load('verification');
+            refreshDrawerCounts();
+          })
+          .catch(function (err) {
+            rejConfirm.disabled = false;
+            rejConfirm.textContent = 'Confirm Reject';
+            say((err && err.message) || 'Could not reject verification.', true);
+          });
+      });
+    }
 
-    decRow.appendChild(appBtn);
-    decRow.appendChild(rejBtn);
-    actions.appendChild(decRow);
-    if (st !== 'rejected') actions.appendChild(rejBox);
     card.appendChild(actions);
-
     return card;
   }
 
   function renderVerificationSection(rows) {
     if (!stageEl) return;
     stageEl.textContent = '';
-
-    var allRows = rows || [];
+    var allRows = Array.isArray(rows) ? rows : [];
     var reqRows = allRows.filter(function (r) { return (r.status || 'pending') === 'pending'; });
     var rejRows = allRows.filter(function (r) { return r.status === 'rejected'; });
+    reqRows.sort(function (a, b) {
+      return new Date(a.requested_at || 0).getTime() - new Date(b.requested_at || 0).getTime();
+    });
     setCount('cnt-verification', reqRows.length);
 
     var tabs = el('div', 'ad-kyc-tabs');
-    [
-      ['request', 'Request (' + reqRows.length + ')'],
-      ['reject', 'Reject (' + rejRows.length + ')']
-    ].forEach(function (pair) {
+    [['request', 'Request (' + reqRows.length + ')'], ['reject', 'Reject (' + rejRows.length + ')']].forEach(function (pair) {
       var tBtn = el('button', 'ad-kyc-tab' + (kycSubSection === pair[0] ? ' active' : ''), pair[1]);
       tBtn.type = 'button';
       tBtn.addEventListener('click', function () {
@@ -1543,21 +1508,18 @@
 
     var list = kycSubSection === 'reject' ? rejRows : reqRows;
     if (!list.length) {
-      var remoteSt = window.IGKycStore && window.IGKycStore.getRemoteStatus ? window.IGKycStore.getRemoteStatus() : 'unknown';
       var emptyMsg = kycSubSection === 'reject'
-        ? 'No rejected KYC requests.'
-        : (remoteSt === 'missing_backend' && !allRows.length
-            ? 'Is browser me koi KYC request nahi hai. (Alag-alag phones/browsers ke beech sync ke liye Railway backend par /api/users/:uuid/kyc-request aur /api/admin/verifications routes chahiye — abhi Railway 404 de raha hai. Same browser me Partner bana kar request daalne par yahan turant dikhegi.)'
-            : 'No pending KYC callback requests right now.');
+        ? 'No rejected verification requests.'
+        : 'No pending verification requests right now.';
       stageEl.appendChild(el('p', 'ad-empty', emptyMsg));
-      say(emptyMsg);
+      say('0 records.');
       return;
     }
 
     list.forEach(function (rec, idx) {
       stageEl.appendChild(verificationCard(rec, idx));
     });
-    say(list.length + ' KYC ' + (kycSubSection === 'reject' ? 'rejected' : 'callback request') + ' record(s).');
+    say(list.length + ' verification ' + (kycSubSection === 'reject' ? 'rejected' : 'pending') + ' record(s).');
   }
 
   function load(section) {
@@ -1625,7 +1587,7 @@
       if (!window.IGKycStore) {
         if (stageEl) {
           stageEl.textContent = '';
-          stageEl.appendChild(el('p', 'ad-empty', 'KYC verification store unavailable.'));
+          stageEl.appendChild(el('p', 'ad-empty', 'Verification store unavailable.'));
         }
         return Promise.resolve();
       }

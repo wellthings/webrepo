@@ -195,26 +195,20 @@ body.pp.si-logging-in .pp-wrap > section:not(#step-si-login) { display: none; }
 .tip-banner strong { display: block; color: #1e40af; margin-bottom: 3px; }
 .ok-banner { padding: 12px 15px; border-radius: 12px; border: 1.5px solid #bbf7d0; background: #f0fdf4; color: #166534; font-size: 0.86rem; line-height: 1.45; margin-bottom: 16px; }
 .skill-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.skill-grid.yn-grid { grid-template-columns: repeat(2, 1fr); }
 .skill-btn { padding: 11px 8px; border: 1.5px solid #c9d2de; border-radius: 10px; background: #fff; color: var(--navy); font: inherit; font-size: 0.88rem; font-weight: 700; cursor: pointer; text-align: center; transition: all 0.15s; }
 .skill-btn[aria-checked="true"] { border-color: var(--orange); background: var(--orange-soft); color: var(--orange-dark); box-shadow: 0 0 0 2px rgba(247, 127, 0, 0.16); }
+.skill-btn[data-yn="yes"][aria-checked="true"] { border-color: #16a34a; background: #f0fdf4; color: #166534; box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.16); }
+.skill-btn[data-yn="no"][aria-checked="true"] { border-color: #dc2626; background: #fef2f2; color: #991b1b; box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.16); }
 .mandatory-check { display: flex; align-items: flex-start; gap: 12px; padding: 13px 14px; margin-bottom: 10px; border: 1.5px solid #c9d2de; border-radius: 12px; background: #fff; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
 .mandatory-check.checked { border-color: #1f9d55; background: #f4fbf7; }
 .mandatory-check input { width: 19px; height: 19px; margin-top: 2px; flex: none; accent-color: #1f9d55; cursor: pointer; }
 .mandatory-check span { font-size: 0.9rem; line-height: 1.4; color: var(--ink); font-weight: 600; }
-@media (max-width: 480px) { .skill-grid { grid-template-columns: 1fr; } }
+@media (max-width: 480px) { .skill-grid { grid-template-columns: 1fr; } .skill-grid.yn-grid { grid-template-columns: repeat(2, 1fr); } }
 
-/* Video Call KYC Guide step (shown right after role selection) */
-.kyc-guide-card { text-align: center; border-color: #dbe4f0; }
-.kyc-guide-head { display: flex; flex-direction: column; align-items: center; gap: 10px; }
-.kyc-phone-graphic { margin: 4px 0 6px; filter: drop-shadow(0 8px 18px rgba(11, 31, 58, 0.14)); }
-.kyc-role-tag { font-size: 0.8rem; font-weight: 700; color: var(--orange-dark); letter-spacing: 0.04em; text-transform: uppercase; }
-.kyc-guide-card h2 { margin: 0; font-size: 1.45rem; color: var(--navy); }
-.kyc-guide-text { max-width: 52ch; margin: 4px auto 18px; color: #334155; font-size: 0.98rem; line-height: 1.65; }
-.kyc-guide-actions { display: grid; gap: 10px; max-width: 360px; margin: 0 auto; }
-.kyc-back-btn { font-size: 0.88rem; }
 .onboard-pay-note { margin-top: 14px; padding: 11px 14px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; color: #334155; font-size: 0.86rem; line-height: 1.45; }
 
-/* KYC Verification Step (before Onboarding card) */
+/* Document Verification Step (before Onboarding card) */
 .kyc-step-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .kyc-overview-box { border: 1px solid #dbe4f0; border-radius: 14px; background: #f8fafc; padding: 14px 16px; margin-bottom: 20px; }
 .kyc-overview-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
@@ -247,8 +241,5 @@ body.pp.si-logging-in .pp-wrap > section:not(#step-si-login) { display: none; }
 .kyc-status-pill.pending { background: #fef3c7; color: #92400e; }
 .kyc-status-pill.approved { background: #dcfce7; color: #166534; }
 .kyc-status-pill.rejected { background: #fee2e2; color: #991b1b; }
-.kyc-meet-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: 12px; border: 1.5px solid #93c5fd; background: #eff6ff; }
-.kyc-meet-join { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 10px; background: #1a73e8; color: #fff; font-weight: 700; font-size: 0.88rem; text-decoration: none; }
-.kyc-meet-join:hover { background: #1557b0; }
 
 

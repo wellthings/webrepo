@@ -32,7 +32,6 @@
   function hideOtherSteps() {
     if ($('step-role')) $('step-role').hidden = true;
     if ($('step-signup')) $('step-signup').hidden = true;
-    if ($('step-kyc-guide')) $('step-kyc-guide').hidden = true;
     if ($('step-business')) $('step-business').hidden = true;
     if ($('step-kyc')) $('step-kyc').hidden = true;
     if ($('step-card')) $('step-card').hidden = true;
@@ -281,11 +280,7 @@
           s2.profile = approvedCard;
           sessionStorage.setItem('ig_session', JSON.stringify(s2));
         } catch (e) {}
-        if (rec) {
-          document.dispatchEvent(new CustomEvent('ig:show-kyc', { detail: { card: approvedCard } }));
-        } else {
-          document.dispatchEvent(new CustomEvent('ig:show-onboarding-card', { detail: { card: approvedCard } }));
-        }
+        document.dispatchEvent(new CustomEvent('ig:show-onboarding-card', { detail: { card: approvedCard } }));
         return;
       }
       if (!d.profile_completed) {

@@ -118,11 +118,15 @@
         '</div>';
       h += '<p class="biz-section">Readiness Checklist</p>';
       MANDATORY_PARTNER_CHECKS.forEach(function (item) {
-        toggles[item[0]] = false;
-        h += '<label class="mandatory-check" id="wrap-' + item[0] + '">' +
-          '<input type="checkbox" id="chk-' + item[0] + '" data-req-toggle="' + item[0] + '">' +
-          '<span>' + item[1] + '</span>' +
-          '</label>';
+        toggles[item[0]] = null;
+        h += '<div class="field" data-field="' + item[0] + '">' +
+          '<label>' + item[1] + '</label>' +
+          '<div class="skill-grid yn-grid" role="radiogroup" aria-label="' + item[1] + '">' +
+          '<button type="button" class="skill-btn" role="radio" aria-checked="false" data-req-key="' + item[0] + '" data-yn="yes">Yes</button>' +
+          '<button type="button" class="skill-btn" role="radio" aria-checked="false" data-req-key="' + item[0] + '" data-yn="no">No</button>' +
+          '</div>' +
+          '<p class="hint" id="hint-' + item[0] + '">Yes ya No select karein.</p>' +
+          '</div>';
       });
     }
 
@@ -262,13 +266,19 @@
       });
     });
 
-    // Mandatory partner checkboxes
-    Array.prototype.forEach.call(el.fields.querySelectorAll('[data-req-toggle]'), function (chk) {
-      var key = chk.getAttribute('data-req-toggle');
-      chk.addEventListener('change', function () {
-        toggles[key] = !!chk.checked;
-        var wrap = $('wrap-' + key);
-        if (wrap) wrap.classList.toggle('checked', !!chk.checked);
+    // Partner Yes / No readiness buttons
+    Array.prototype.forEach.call(el.fields.querySelectorAll('[data-req-key]'), function (btn) {
+      btn.addEventListener('click', function () {
+        var key = btn.getAttribute('data-req-key');
+        var isYes = btn.getAttribute('data-yn') === 'yes';
+        toggles[key] = isYes;
+        Array.prototype.forEach.call(el.fields.querySelectorAll('[data-req-key="' + key + '"]'), function (b) {
+          b.setAttribute('aria-checked', b === btn ? 'true' : 'false');
+        });
+        var f = btn.closest('.field');
+        if (f) f.classList.remove('bad');
+        var hintEl = $('hint-' + key);
+        if (hintEl) hintEl.textContent = isYes ? 'Selected: Yes' : 'Selected: No (kaam shuru karne ke liye toolbox aur poori knowledge zaroori hai).';
         refresh();
       });
     });
@@ -420,8 +430,9 @@
     if (hint) hint.textContent = text;
   }
   function setBad(id, msg) {
-    var n = $(id); if (!n) return;
-    var f = n.closest('.field'); if (f) { f.classList.add('bad'); var h = f.querySelector('.hint'); if (h) h.textContent = msg; }
+    var n = $(id) || (el.fields && el.fields.querySelector('[data-field="' + id + '"]')); if (!n) return;
+    var f = n.classList && n.classList.contains('field') ? n : n.closest('.field');
+    if (f) { f.classList.add('bad'); var h = f.querySelector('.hint'); if (h) h.textContent = msg; }
   }
   function validate(show) {
     if (show) Array.prototype.forEach.call(el.fields.querySelectorAll('.field.bad'), function (f) { f.classList.remove('bad'); });
@@ -432,11 +443,13 @@
     need('date_of_birth', dobAge !== null && dobAge >= 18, 'Enter a valid Aadhaar date of birth. Minimum age is 18.');
     need('business_name', val('business_name').length >= 2, 'Enter your business name.');
     if ($('category_id')) need('category_id', !!val('category_id'), 'Select a category.');
-    // Partner: the button enables once the lean identity + address are filled. The toolbox/knowledge
-    // checks and team/solo selection never disable the button; readiness is evaluated on submit.
+    // Partner: require Yes/No selection for both readiness questions plus basic identity and address.
     if (role === 'partner') {
+      need('has_tools', toggles.has_tools === true || toggles.has_tools === false, 'Select Yes or No.');
+      need('knows_work_completely', toggles.knows_work_completely === true || toggles.knows_work_completely === false, 'Select Yes or No.');
       need('address', val('address').length >= 3, 'Enter your current address.');
-      if (show && bad && $(bad)) $(bad).scrollIntoView({ behavior: 'smooth', block: 'center' });
+      var badNode = bad && ($(bad) || (el.fields && el.fields.querySelector('[data-field="' + bad + '"]')));
+      if (show && badNode) badNode.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return !bad;
     }
     if (role === 'architect') {
@@ -508,7 +521,7 @@
         submitting = false;
         el.error.textContent = 'Enter a valid Aadhaar date of birth. Minimum age is 18.';
         el.error.hidden = false;
-        el.save.textContent = 'Submit & Continue to KYC';
+        el.save.textContent = 'Submit & Continue to Verification';
         refresh();
         return;
       }
@@ -526,14 +539,14 @@
           });
         }).then(function () {
           submitting = false;
-          el.save.textContent = 'Submit & Continue to KYC';
+          el.save.textContent = 'Submit & Continue to Verification';
           refresh();
           showNotReady();
         }).catch(function (err) {
           submitting = false;
           el.error.textContent = err.message;
           el.error.hidden = false;
-          el.save.textContent = 'Submit & Continue to KYC';
+          el.save.textContent = 'Submit & Continue to Verification';
           refresh();
         });
         return;
@@ -541,7 +554,7 @@
 
       if (role === 'partner' && (!body.has_tools || !body.knows_work_completely) && isLocalTest) {
         submitting = false;
-        el.save.textContent = 'Submit & Continue to KYC';
+        el.save.textContent = 'Submit & Continue to Verification';
         refresh();
         showNotReady();
         return;
@@ -568,7 +581,7 @@
         sessionStorage.setItem('ig_session', JSON.stringify(session));
       } catch (err) {}
       submitting = false;
-      el.save.textContent = 'Submit & Continue to KYC';
+      el.save.textContent = 'Submit & Continue to Verification';
       refresh();
       showKycStep(cardData);
     }
@@ -719,7 +732,7 @@
       showOnboardingCard(cardObj);
     });
 
-    // ---- Step 3: KYC Verification Page (Overview + Aadhaar Front/Back + Live Selfie + Request Callback) ----
+    // ---- Step 3: Document Verification Page (Overview + Aadhaar Front/Back + Live Selfie) ----
     var kycCardData = null;
     var kycDocs = { front: '', back: '', selfie: '' };
     var kycPaths = { front: '', back: '', selfie: '' };
@@ -751,15 +764,19 @@
       var phId = kind === 'front' ? 'kyc-front-ph' : kind === 'back' ? 'kyc-back-ph' : 'kyc-selfie-ph';
       var cardId = kind === 'front' ? 'kyc-card-front' : kind === 'back' ? 'kyc-card-back' : 'kyc-card-selfie';
       var hintId = kind === 'front' ? 'kyc-front-hint' : kind === 'back' ? 'kyc-back-hint' : 'kyc-selfie-hint';
-      var img = $(imgId), ph = $(phId), cardBox = $(cardId), hintEl = $(hintId);
       kycDocs[kind] = url || '';
       if (storagePath !== undefined) kycPaths[kind] = storagePath || '';
-      if (img) {
-        if (url) { img.src = url; img.hidden = false; }
-        else { img.removeAttribute('src'); img.hidden = true; }
+      var img = $(imgId), ph = $(phId), cardEl = $(cardId), hintEl = $(hintId);
+      if (url && img) {
+        img.src = url;
+        img.hidden = false;
+        if (ph) ph.hidden = true;
+        if (cardEl) cardEl.classList.add('ready');
+      } else {
+        if (img) { img.removeAttribute('src'); img.hidden = true; }
+        if (ph) ph.hidden = false;
+        if (cardEl) cardEl.classList.remove('ready');
       }
-      if (ph) ph.hidden = !!url;
-      if (cardBox) cardBox.classList.toggle('ready', !!url);
       if (hintEl && hintText !== undefined) hintEl.textContent = hintText;
       updateKycSubmitState();
     }
@@ -767,45 +784,38 @@
     function renderKycOverview(card) {
       var grid = $('kyc-overview-grid');
       if (!grid) return;
-      var r = card.role || role || (session && session.role) || 'partner';
-      var age = card.date_of_birth ? calculateAge(card.date_of_birth) : null;
-      var phoneVal = card.phone || (session && session.phone) || '';
-      var rows = [
+      var c = card || {};
+      var r = c.role || role || (session && session.role) || 'partner';
+      var skillMap = { new: 'New', intermediate: 'Intermediate', experienced: 'Experienced' };
+      var items = [
+        ['Full Name (Aadhaar)', c.full_name || '-'],
+        ['Date of Birth', c.date_of_birth || '-'],
+        ['Age', c.age ? (c.age + ' years') : '-'],
+        ['Business Name', c.business_name || '-'],
         ['Role', r.charAt(0).toUpperCase() + r.slice(1)],
-        ['IG ID', card.ig_id || (session && session.ig_id) || ('IG-' + String((session && session.uuid) || '000').slice(-6).toUpperCase())],
-        ['Username', '@' + (card.username || (session && session.username) || '-')],
-        ['Mobile', phoneVal ? '+91 ' + phoneVal : '-'],
-        ['Full Name (Aadhaar)', card.full_name || '-'],
-        ['Date of Birth', (card.date_of_birth || '-') + (age !== null ? ' (' + age + ' yrs)' : '')],
-        [r === 'supplier' ? 'Shop / Business Name' : 'Business Name', card.business_name || '-']
+        ['Mobile', '+91 ' + (c.phone || (session && session.phone) || '-')]
       ];
-      if (r === 'partner' || r === 'supplier') {
-        rows.push(['Category', card.category_name || '-']);
-      }
-      if (r === 'partner' || r === 'architect') {
-        rows.push(['Level', String(card.skill_level || 'intermediate').replace(/^[a-z]/, function (c) { return c.toUpperCase(); })]);
-      }
-      if (r === 'partner') {
-        rows.push(['Work Mode', card.has_team ? ('Team' + (card.team_members_count ? ' (' + card.team_members_count + ' members)' : '')) : 'Solo']);
-      }
+      if (r === 'partner' || r === 'supplier') items.push(['Category', c.category_name || '-']);
+      if (r === 'partner' || r === 'architect') items.push(['Level', skillMap[String(c.skill_level || '').toLowerCase()] || 'Intermediate']);
+      if (r === 'partner') items.push(['Work Mode', c.has_team ? ('Team (' + (c.team_members_count || '-') + ' members)') : 'Solo']);
       if (r === 'architect') {
-        rows.push(['Experience', card.experience_years != null && card.experience_years !== '' ? (card.experience_years + ' yr(s)') : '-']);
-        rows.push(['Courses', card.courses_completed || card.education || '-']);
-        rows.push(['Design Software', card.design_software || '-']);
+        items.push(['Experience', (c.experience_years === 0 || c.experience_years) ? (c.experience_years + ' years') : '-']);
+        items.push(['Courses', c.courses_completed || c.education || '-']);
+        items.push(['Design Software', c.design_software || '-']);
       }
-      if (r === 'supplier') {
-        rows.push(['Shop History', card.shop_years != null && card.shop_years !== '' ? (card.shop_years + ' yr(s)') : '-']);
-      }
-      rows.push(['Address', [card.address, card.city, card.state, card.pincode].filter(Boolean).join(', ') || '-']);
+      if (r === 'supplier') items.push(['Shop History', (c.shop_years === 0 || c.shop_years) ? (c.shop_years + ' years active') : '-']);
+      items.push(['Address', c.address || '-']);
+      items.push(['City / State', [c.city, c.state].filter(Boolean).join(', ') || '-']);
+      items.push(['Pincode', c.pincode || '-']);
 
       grid.textContent = '';
-      rows.forEach(function (pair) {
+      items.forEach(function (pair) {
         var box = document.createElement('div');
         box.className = 'kyc-ov-item';
         var dt = document.createElement('dt');
         dt.textContent = pair[0];
         var dd = document.createElement('dd');
-        dd.textContent = pair[1] || '-';
+        dd.textContent = String(pair[1] || '-');
         box.appendChild(dt);
         box.appendChild(dd);
         grid.appendChild(box);
@@ -816,25 +826,14 @@
       var box = $('kyc-status-box');
       var pill = $('kyc-status-pill');
       var txt = $('kyc-status-text');
-      var meetBox = $('kyc-meet-box');
-      var meetJoin = $('kyc-meet-join');
-      var contBtn = $('kyc-continue-btn');
+      var cont = $('kyc-continue-btn');
       var reqBtn = $('kyc-request-btn');
       if (!box) return;
-
       if (!rec) {
         box.hidden = true;
-        if (meetBox) meetBox.hidden = true;
-        if (contBtn) contBtn.hidden = true;
-        if (reqBtn) { reqBtn.hidden = false; reqBtn.textContent = 'Request Call Back'; }
-        updateKycSubmitState();
+        if (cont) cont.hidden = true;
+        if (reqBtn) reqBtn.textContent = 'Submit for Verification';
         return;
-      }
-
-      if (rec.full_name) {
-        kycCardData = Object.assign({}, rec, kycCardData || {});
-        if (!kycCardData.full_name) kycCardData = rec;
-        renderKycOverview(Object.assign({}, kycCardData, rec));
       }
 
       if (rec.aadhaar_front_url && !kycDocs.front) setKycDocPreview('front', rec.aadhaar_front_url, 'Aadhaar front loaded.', rec.aadhaar_front_path || '');
@@ -846,48 +845,36 @@
       box.className = 'kyc-status-card ' + st;
       if (pill) {
         pill.className = 'kyc-status-pill ' + st;
-        pill.textContent = st === 'approved' ? 'Approved' : st === 'rejected' ? 'Rejected' : (rec.meet_url ? 'KYC Started' : 'Pending Verification');
+        pill.textContent = st === 'approved' ? 'Approved' : st === 'rejected' ? 'Rejected' : 'Pending Verification';
       }
 
       if (st === 'approved') {
-        var refText = rec.reference_number ? (' Reference Number: ' + rec.reference_number + '.') : '';
+        var refText = rec.reference_number ? (' (Ref: ' + rec.reference_number + ')') : '';
         if (txt) {
           txt.textContent = rec.notification_message ||
-            ('Badhai ho! Aapka KYC verify aur approve ho gaya hai!' + refText + ' Ab aap Pay karke apna Dashboard khol sakte hain.');
+            ('Badhai ho! Aapke documents verify aur approve ho gaye hain!' + refText + ' Ab aap Pay karke apna Dashboard khol sakte hain.');
         }
-        try {
-          if (session) {
+        if (session) {
+          try {
             session.profile = Object.assign({}, session.profile || {}, kycCardData || {}, rec, {
-              verified: true,
+              reference_number: rec.reference_number || (kycCardData && kycCardData.reference_number) || '',
               kyc_status: 'approved'
             });
             sessionStorage.setItem('ig_session', JSON.stringify(session));
-          }
-        } catch (e) {}
-        if (meetBox) meetBox.hidden = true;
-        if (contBtn) contBtn.hidden = false;
-        if (reqBtn) reqBtn.hidden = true;
+          } catch (e) {}
+        }
+        if (cont) cont.hidden = false;
+        if (reqBtn) reqBtn.textContent = 'Submitted & Approved';
       } else if (st === 'rejected') {
-        if (txt) txt.textContent = 'Aapka KYC reject hua hai' + (rec.rejection_reason ? (': ' + rec.rejection_reason) : '.') + ' Kripya clear photos dobara upload karke Request Call Back karein.';
-        if (meetBox) meetBox.hidden = true;
-        if (contBtn) contBtn.hidden = true;
-        if (reqBtn) { reqBtn.hidden = false; reqBtn.textContent = 'Re-submit Request Call Back'; }
+        if (txt) txt.textContent = 'Aapka verification reject hua hai' + (rec.rejection_reason ? (': ' + rec.rejection_reason) : '.') + ' Kripya clear photos dobara upload karke Submit for Verification karein.';
+        if (cont) cont.hidden = true;
+        if (reqBtn) reqBtn.textContent = 'Resubmit for Verification';
       } else {
         if (txt) {
-          txt.textContent = rec.meet_url
-            ? 'Admin ne KYC video call start kar di hai! Neeche Join for KYC button par click karke Google Meet join karein.'
-            : 'Aapki details, Aadhaar aur selfie Admin Verification queue (#' + (rec.queue_no || '-') + ') me bhej di gayi hai. Admin ke Start KYC karte hi yahan Join for KYC button aa jaayega.';
+          txt.textContent = 'Aapke documents verification queue (#' + (rec.queue_no || '-') + ') me submit ho gaye hain. Admin ke approve karte hi aapko yahin Continue & Pay button mil jaayega.';
         }
-        if (meetBox && meetJoin) {
-          if (rec.meet_url) {
-            meetJoin.href = rec.meet_url;
-            meetBox.hidden = false;
-          } else {
-            meetBox.hidden = true;
-          }
-        }
-        if (contBtn) contBtn.hidden = true;
-        if (reqBtn) { reqBtn.hidden = false; reqBtn.textContent = 'Update & Re-send Request Call Back'; }
+        if (cont) cont.hidden = true;
+        if (reqBtn) reqBtn.textContent = 'Update Documents';
       }
       updateKycSubmitState();
     }
@@ -905,27 +892,27 @@
       var hintEl = $(kind === 'front' ? 'kyc-front-hint' : kind === 'back' ? 'kyc-back-hint' : 'kyc-selfie-hint');
       if (!file) return;
       if (['image/jpeg', 'image/png', 'image/webp'].indexOf(file.type) < 0) {
-        if (hintEl) hintEl.textContent = 'Only JPG, PNG or WebP images allowed.';
+        if (hintEl) hintEl.textContent = 'Only JPG, PNG or WebP images are allowed.';
         return;
       }
-      if (file.size > 8 * 1024 * 1024) {
-        if (hintEl) hintEl.textContent = 'Image must be under 8 MB.';
+      if (file.size > 6 * 1024 * 1024) {
+        if (hintEl) hintEl.textContent = 'File is larger than 6 MB.';
         return;
       }
       kycBusy[kind] = true;
       updateKycSubmitState();
-      if (hintEl) hintEl.textContent = 'Uploading temporary photo...';
+      if (hintEl) hintEl.textContent = 'Uploading photo...';
 
       var uploadKind = kind === 'front' ? 'kyc_front' : kind === 'back' ? 'kyc_back' : 'kyc_selfie';
-      var isRealRemote = session && session.accessToken && String(session.uuid || '').indexOf('test_') !== 0;
+      var isRemote = session && session.accessToken && String(session.uuid || '').indexOf('test_') !== 0;
 
-      if (isRealRemote) {
+      if (isRemote) {
         uploadDoc(uploadKind, file).then(function (res) {
           kycBusy[kind] = false;
-          setKycDocPreview(kind, res.url, kind === 'selfie' ? 'Selfie uploaded (temporary KYC).' : 'Photo uploaded (temporary KYC).', res.path);
+          setKycDocPreview(kind, res.url, kind === 'selfie' ? 'Selfie uploaded.' : 'Photo uploaded.', res.path);
         }).catch(function (err) {
           kycBusy[kind] = false;
-          if (hintEl) hintEl.textContent = (err && err.message) || 'Could not upload KYC photo. Please retry.';
+          if (hintEl) hintEl.textContent = (err && err.message) || 'Could not upload photo. Please retry.';
           updateKycSubmitState();
         });
         return;
@@ -938,9 +925,9 @@
       compressP.then(function (dataUrl) {
         kycBusy[kind] = false;
         setKycDocPreview(kind, dataUrl, kind === 'selfie' ? 'Selfie ready.' : 'Photo uploaded & ready.', '');
-      }).catch(function (err) {
+      }).catch(function () {
         kycBusy[kind] = false;
-        if (hintEl) hintEl.textContent = (err && err.message) || 'Could not process image.';
+        if (hintEl) hintEl.textContent = 'Could not read image. Try another photo.';
         updateKycSubmitState();
       });
     }
@@ -952,18 +939,34 @@
         built = true;
         build();
       }
-      var ids = ['full_name', 'date_of_birth', 'business_name', 'address', 'city', 'state', 'pincode', 'experience_years', 'courses_completed', 'design_software', 'shop_years', 'category_id'];
-      ids.forEach(function (id) {
-        if (card[id] != null && card[id] !== '' && $(id)) {
-          $(id).value = String(card[id]);
+      var setInput = function (id, v) {
+        if (v !== undefined && v !== null && $(id)) $(id).value = String(v);
+      };
+      setInput('full_name', card.full_name);
+      setInput('date_of_birth', card.date_of_birth);
+      if ($('calculated_age') && card.date_of_birth) {
+        var a = calculateAge(card.date_of_birth);
+        if (a !== null) $('calculated_age').value = a + ' years';
+      }
+      setInput('business_name', card.business_name);
+      setInput('category_id', card.category_id);
+      setInput('experience_years', card.experience_years);
+      setInput('courses_completed', card.courses_completed || card.education);
+      setInput('design_software', card.design_software);
+      setInput('shop_years', card.shop_years);
+      setInput('address', card.address);
+      setInput('city', card.city);
+      setInput('state', card.state);
+      setInput('pincode', card.pincode);
+      ['has_tools', 'knows_work_completely'].forEach(function (k) {
+        if (typeof card[k] === 'boolean') {
+          toggles[k] = card[k];
+          Array.prototype.forEach.call(el.fields.querySelectorAll('[data-req-key="' + k + '"]'), function (b) {
+            var match = (b.getAttribute('data-yn') === 'yes') === card[k];
+            b.setAttribute('aria-checked', match ? 'true' : 'false');
+          });
         }
       });
-      if ($('date_of_birth') && $('date_of_birth').value) {
-        var age = calculateAge($('date_of_birth').value);
-        if ($('calculated_age') && age !== null) $('calculated_age').value = age + ' years';
-        if ($('dob-set')) $('dob-set').disabled = false;
-      }
-      if (card.latitude && card.longitude) coords = { lat: card.latitude, lng: card.longitude };
       refresh();
     }
 
@@ -985,12 +988,11 @@
         camOpen.addEventListener('click', function () {
           var hintEl = $('kyc-selfie-hint');
           if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-            if (hintEl) hintEl.textContent = 'Camera unavailable here. Use Upload to pick/capture a selfie.';
             if (fSelfie) fSelfie.click();
             return;
           }
           if (hintEl) hintEl.textContent = 'Opening camera...';
-          navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 540 } }, audio: false })
+          navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false })
             .then(function (stream) {
               kycStream = stream;
               var vid = $('kyc-cam-video');
@@ -1003,7 +1005,8 @@
               if (hintEl) hintEl.textContent = 'Look at the camera and tap Capture Selfie.';
             })
             .catch(function () {
-              if (hintEl) hintEl.textContent = 'Camera permission denied or unavailable. Use Upload instead.';
+              if (hintEl) hintEl.textContent = 'Camera unavailable — please upload a current selfie photo.';
+              if (fSelfie) fSelfie.click();
             });
         });
       }
@@ -1017,23 +1020,23 @@
         camSnap.addEventListener('click', function () {
           var vid = $('kyc-cam-video');
           if (!vid || !vid.videoWidth) return;
+          var w = 720;
+          var h = Math.round((vid.videoHeight / vid.videoWidth) * w) || 540;
           var canvas = document.createElement('canvas');
-          canvas.width = vid.videoWidth;
-          canvas.height = vid.videoHeight;
+          canvas.width = w; canvas.height = h;
           var ctx = canvas.getContext('2d');
-          ctx.translate(canvas.width, 0);
-          ctx.scale(-1, 1);
-          ctx.drawImage(vid, 0, 0, canvas.width, canvas.height);
+          ctx.drawImage(vid, 0, 0, w, h);
+          var dataUrl = canvas.toDataURL('image/jpeg', 0.82);
           stopKycCamera();
-          var dataUrl = canvas.toDataURL('image/jpeg', 0.8);
-          var isRealRemote = session && session.accessToken && String(session.uuid || '').indexOf('test_') !== 0;
-          if (!isRealRemote || !canvas.toBlob) {
+
+          var isRemote = session && session.accessToken && String(session.uuid || '').indexOf('test_') !== 0;
+          if (!isRemote) {
             setKycDocPreview('selfie', dataUrl, 'Current selfie captured.', '');
             return;
           }
           kycBusy.selfie = true;
           updateKycSubmitState();
-          if ($('kyc-selfie-hint')) $('kyc-selfie-hint').textContent = 'Uploading temporary selfie...';
+          if ($('kyc-selfie-hint')) $('kyc-selfie-hint').textContent = 'Uploading selfie...';
           canvas.toBlob(function (blob) {
             if (!blob) {
               kycBusy.selfie = false;
@@ -1042,12 +1045,12 @@
             }
             uploadDoc('kyc_selfie', blob).then(function (res) {
               kycBusy.selfie = false;
-              setKycDocPreview('selfie', res.url, 'Selfie uploaded (temporary KYC).', res.path);
+              setKycDocPreview('selfie', res.url, 'Selfie uploaded.', res.path);
             }).catch(function () {
               kycBusy.selfie = false;
               setKycDocPreview('selfie', dataUrl, 'Current selfie captured.', '');
             });
-          }, 'image/jpeg', 0.8);
+          }, 'image/jpeg', 0.82);
         });
       }
 
@@ -1072,38 +1075,36 @@
           if (errEl) errEl.hidden = true;
           kycBusy.submit = true;
           updateKycSubmitState();
-          reqBtn.textContent = 'Sending Request...';
+          reqBtn.textContent = 'Submitting Documents...';
 
           var c = kycCardData || (session && session.profile) || {};
-          var r = c.role || role || (session && session.role) || 'partner';
-          var age = c.date_of_birth ? calculateAge(c.date_of_birth) : null;
           var payload = {
-            user_uuid: (session && session.uuid) || '',
-            role: r,
-            ig_id: c.ig_id || (session && session.ig_id) || ('IG-' + String((session && session.uuid) || '000').slice(-6).toUpperCase()),
+            user_uuid: (session && session.uuid) || c.user_uuid || c.uuid || '',
+            role: c.role || role || (session && session.role) || 'partner',
+            ig_id: c.ig_id || (session && session.ig_id) || '',
             username: c.username || (session && session.username) || '',
             phone: c.phone || (session && session.phone) || '',
             full_name: c.full_name || '',
             date_of_birth: c.date_of_birth || '',
-            age: age,
+            age: c.age || null,
             business_name: c.business_name || '',
-            category_id: c.category_id ? Number(c.category_id) : null,
+            category_id: c.category_id || null,
             category_name: c.category_name || '',
-            skill_level: c.skill_level || '',
+            skill_level: c.skill_level || 'intermediate',
             has_team: !!c.has_team,
             team_members_count: c.team_members_count || 0,
             has_tools: !!c.has_tools,
             knows_work_completely: !!c.knows_work_completely,
-            experience_years: c.experience_years != null ? c.experience_years : null,
+            experience_years: c.experience_years !== undefined ? c.experience_years : null,
             courses_completed: c.courses_completed || c.education || '',
             design_software: c.design_software || '',
-            shop_years: c.shop_years != null ? c.shop_years : null,
+            shop_years: c.shop_years !== undefined ? c.shop_years : null,
             address: c.address || '',
             city: c.city || '',
             state: c.state || '',
             pincode: c.pincode || '',
-            latitude: c.latitude != null ? c.latitude : null,
-            longitude: c.longitude != null ? c.longitude : null,
+            latitude: c.latitude || null,
+            longitude: c.longitude || null,
             profile_photo_url: c.profile_photo_url || '',
             banner_url: c.banner_url || '',
             aadhaar_front_url: kycDocs.front,
@@ -1124,10 +1125,10 @@
             .catch(function (err) {
               kycBusy.submit = false;
               if (errEl) {
-                errEl.textContent = (err && err.message) || 'Could not submit KYC request.';
+                errEl.textContent = (err && err.message) || 'Could not submit verification documents.';
                 errEl.hidden = false;
               }
-              reqBtn.textContent = 'Request Call Back';
+              reqBtn.textContent = 'Submit for Verification';
               updateKycSubmitState();
             });
         });
@@ -1164,7 +1165,7 @@
           if (stepKyc && !stepKyc.hidden && document.visibilityState === 'visible') {
             syncUserKycRecord();
           }
-        }, 4000);
+        }, 6000);
       }
     }
 

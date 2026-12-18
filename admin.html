@@ -128,13 +128,9 @@
     .ig-cat-expanded[hidden] { display: none; }
     .ig-cat-chip { display: inline-block; padding: 3px 9px; border: 1px solid var(--line); border-radius: 7px; background: #fff; color: var(--navy); font-size: 0.74rem; font-weight: 700; line-height: 1.3; }
 
-    /* Verification & Google Meet KYC Panel */
-    .ad-meet-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border: 1.5px solid #cfe0fa; border-radius: 14px; background: linear-gradient(135deg, #eff6ff 0%, #ffffff 100%); }
-    .ad-meet-bar-info strong { display: block; color: var(--navy); font-size: 0.96rem; }
-    .ad-meet-bar-info span { display: block; color: #475569; font-size: 0.82rem; margin-top: 2px; }
-    .gsi-material-button { display: inline-flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px; border: 1px solid #747775; border-radius: 6px; background: #fff; color: #1f1f1f; font-family: Roboto, Arial, sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; }
-    .gsi-material-button:hover { background: #f8fafc; box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
-    .gsi-material-button-icon { width: 18px; height: 18px; flex: none; }
+
+
+    /* Document Verification Panel */
     .ad-kyc-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
     .ad-kyc-tab { padding: 7px 14px; border-radius: 9px; border: 1.5px solid #cbd5e1; background: #fff; color: var(--navy); font: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
     .ad-kyc-tab.active { background: var(--navy); border-color: var(--navy); color: #fff; }
@@ -144,11 +140,7 @@
     .ad-kyc-doc img { width: 100%; height: 150px; object-fit: cover; display: block; background: #e2e8f0; }
     .ad-kyc-doc-cap { padding: 7px 10px; font-size: 0.78rem; font-weight: 800; color: var(--navy); border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
     .ad-kyc-actions { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); display: grid; gap: 10px; }
-    .ad-kyc-meet-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 14px; border-radius: 12px; border: 1px solid #bfdbfe; background: #f0f7ff; }
     .ad-kyc-decision-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-    .ad-btn-meet { min-height: 40px; padding: 8px 16px; border: 0; border-radius: 10px; background: #1a73e8; color: #fff; font: inherit; font-size: 0.86rem; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 7px; }
-    .ad-btn-meet:hover:not(:disabled) { background: #1557b0; }
-    .ad-btn-meet:disabled { opacity: 0.6; cursor: not-allowed; }
     .ad-btn-approve { flex: 1; min-width: 130px; min-height: 42px; padding: 8px 16px; border: 0; border-radius: 10px; background: #16a34a; color: #fff; font: inherit; font-size: 0.9rem; font-weight: 800; cursor: pointer; }
     .ad-btn-approve:hover:not(:disabled) { background: #15803d; }
     .ad-btn-reject { flex: 1; min-width: 130px; min-height: 42px; padding: 8px 16px; border: 1.5px solid #dc2626; border-radius: 10px; background: #fff; color: #dc2626; font: inherit; font-size: 0.9rem; font-weight: 800; cursor: pointer; }
@@ -163,12 +155,6 @@
     .ad-img-panel img { max-width: 100%; max-height: 76vh; object-fit: contain; background: #0f172a; }
     .ad-kyc-details { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }
     .ad-kyc-details[hidden] { display: none; }
-    .ad-kyc-share-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; border: 1px solid #bfdbfe; background: #f0f7ff; }
-    .ad-kyc-share-input { flex: 1; min-width: 210px; padding: 8px 10px; border: 1.5px solid #93c5fd; border-radius: 8px; background: #fff; font: inherit; font-size: 0.85rem; color: var(--navy); }
-    .ad-btn-share { min-height: 38px; padding: 7px 14px; border: 0; border-radius: 9px; background: #1a73e8; color: #fff; font: inherit; font-size: 0.84rem; font-weight: 700; cursor: pointer; }
-    .ad-btn-share:hover:not(:disabled) { background: #1557b0; }
-    .ad-btn-share:disabled { opacity: 0.6; cursor: not-allowed; }
-    .ad-link-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 8px; background: #dcfce7; color: #166534; font-size: 0.78rem; font-weight: 700; text-decoration: none; }
     .ad-kyc-ref-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .ad-kyc-ref-label { font-size: 0.8rem; font-weight: 800; color: var(--navy); }
     .ad-kyc-ref-input { flex: 1; min-width: 190px; min-height: 40px; padding: 8px 11px; border: 1.5px solid #cbd5e1; border-radius: 9px; background: #fff; font: inherit; font-size: 0.86rem; font-weight: 700; color: var(--navy); }
@@ -302,6 +288,8 @@
         <span class="ad-nav-count" id="cnt-si-creation">-</span>
       </button>
 
+
+
       <button type="button" class="ad-nav-item" id="nav-verification" data-section="verification">
         <span class="ad-nav-left">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.4-7 10-4-1.6-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
@@ -352,6 +340,8 @@
     </main>
   </div>
 
+
+
   <div class="ad-img-modal" id="ad-img-modal" hidden>
     <div class="ad-img-panel" role="dialog" aria-modal="true" aria-labelledby="ad-img-title">
       <div class="ad-img-bar">
@@ -363,8 +353,8 @@
   </div>
 
   <script src="config.js?v=20261207a"></script>
-  <script src="kyc-store.js?v=20261217ref"></script>
+  <script src="kyc-store.js?v=20261218a"></script>
   <script src="pwa.js?v=20261207a"></script>
-  <script src="admin.js?v=20261217ref"></script>
+  <script src="admin.js?v=20261218a"></script>
 </body>
 </html>
