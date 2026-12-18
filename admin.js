@@ -1343,7 +1343,7 @@
       ['Aadhaar Photo (Front)', rec.aadhaar_front_url],
       ['Aadhaar Photo (Back)', rec.aadhaar_back_url],
       ['Current Selfie', rec.selfie_url]
-    ].forEach(function (docPair) {
+    ].concat((rec.partner_type === 'carigar' || rec.tools_photo_url) ? [['Toolbox Photo', rec.tools_photo_url]] : []).forEach(function (docPair) {
       var box = el('div', 'ad-kyc-doc');
       if (docPair[1]) {
         var zBtn = document.createElement('button');
