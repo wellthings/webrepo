@@ -119,13 +119,12 @@
       h += '<p class="biz-section">Readiness Checklist</p>';
       MANDATORY_PARTNER_CHECKS.forEach(function (item) {
         toggles[item[0]] = null;
-        h += '<div class="field" data-field="' + item[0] + '">' +
-          '<label>' + item[1] + '</label>' +
-          '<div class="skill-grid yn-grid" role="radiogroup" aria-label="' + item[1] + '">' +
-          '<button type="button" class="skill-btn" role="radio" aria-checked="false" data-req-key="' + item[0] + '" data-yn="yes">Yes</button>' +
-          '<button type="button" class="skill-btn" role="radio" aria-checked="false" data-req-key="' + item[0] + '" data-yn="no">No</button>' +
+        h += '<div class="mandatory-check" id="wrap-' + item[0] + '" data-field="' + item[0] + '">' +
+          '<span class="mc-text">' + item[1] + '</span>' +
+          '<div class="mc-yn" role="radiogroup" aria-label="' + item[1] + '">' +
+          '<button type="button" class="mc-btn" role="radio" aria-checked="false" data-req-key="' + item[0] + '" data-yn="yes">Yes</button>' +
+          '<button type="button" class="mc-btn" role="radio" aria-checked="false" data-req-key="' + item[0] + '" data-yn="no">No</button>' +
           '</div>' +
-          '<p class="hint" id="hint-' + item[0] + '">Yes ya No select karein.</p>' +
           '</div>';
       });
     }
@@ -266,7 +265,7 @@
       });
     });
 
-    // Partner Yes / No readiness buttons
+    // Partner Yes / No readiness buttons (inside .mandatory-check box, no warning on selection)
     Array.prototype.forEach.call(el.fields.querySelectorAll('[data-req-key]'), function (btn) {
       btn.addEventListener('click', function () {
         var key = btn.getAttribute('data-req-key');
@@ -275,10 +274,8 @@
         Array.prototype.forEach.call(el.fields.querySelectorAll('[data-req-key="' + key + '"]'), function (b) {
           b.setAttribute('aria-checked', b === btn ? 'true' : 'false');
         });
-        var f = btn.closest('.field');
-        if (f) f.classList.remove('bad');
-        var hintEl = $('hint-' + key);
-        if (hintEl) hintEl.textContent = isYes ? 'Selected: Yes' : 'Selected: No (kaam shuru karne ke liye toolbox aur poori knowledge zaroori hai).';
+        var wrap = $('wrap-' + key);
+        if (wrap) wrap.classList.toggle('checked', isYes);
         refresh();
       });
     });
@@ -965,6 +962,8 @@
             var match = (b.getAttribute('data-yn') === 'yes') === card[k];
             b.setAttribute('aria-checked', match ? 'true' : 'false');
           });
+          var wrap = $('wrap-' + k);
+          if (wrap) wrap.classList.toggle('checked', card[k]);
         }
       });
       refresh();
