@@ -858,9 +858,9 @@
 
     // ---- Step 3: Document Verification Page (Overview + Aadhaar Front/Back + Live Selfie) ----
     var kycCardData = null;
-    var kycDocs = { front: '', back: '', selfie: '' };
-    var kycPaths = { front: '', back: '', selfie: '' };
-    var kycBusy = { front: false, back: false, selfie: false, submit: false };
+    var kycDocs = { front: '', back: '', selfie: '', toolbox: '' };
+    var kycPaths = { front: '', back: '', selfie: '', toolbox: '' };
+    var kycBusy = { front: false, back: false, selfie: false, toolbox: false, submit: false };
     var kycStream = null;
     var kycWired = false;
     var kycUnsub = null;
@@ -878,16 +878,18 @@
     function updateKycSubmitState() {
       var btn = $('kyc-request-btn');
       if (!btn) return;
-      var ready = !!(kycDocs.front && kycDocs.back && kycDocs.selfie) &&
-        !kycBusy.front && !kycBusy.back && !kycBusy.selfie && !kycBusy.submit;
+      var needsToolbox = (kycCardData && kycCardData.partner_type) === 'carigar';
+      var ready = !!(kycDocs.front && kycDocs.back && kycDocs.selfie && (!needsToolbox || kycDocs.toolbox)) &&
+        !kycBusy.front && !kycBusy.back && !kycBusy.selfie && !kycBusy.toolbox && !kycBusy.submit;
       btn.disabled = !ready;
     }
 
     function setKycDocPreview(kind, url, hintText, storagePath) {
-      var imgId = kind === 'front' ? 'kyc-front-img' : kind === 'back' ? 'kyc-back-img' : 'kyc-selfie-img';
-      var phId = kind === 'front' ? 'kyc-front-ph' : kind === 'back' ? 'kyc-back-ph' : 'kyc-selfie-ph';
-      var cardId = kind === 'front' ? 'kyc-card-front' : kind === 'back' ? 'kyc-card-back' : 'kyc-card-selfie';
-      var hintId = kind === 'front' ? 'kyc-front-hint' : kind === 'back' ? 'kyc-back-hint' : 'kyc-selfie-hint';
+      var suffix = kind === 'front' ? 'front' : kind === 'back' ? 'back' : kind === 'selfie' ? 'selfie' : 'toolbox';
+      var imgId = 'kyc-' + suffix + '-img';
+      var phId = 'kyc-' + suffix + '-ph';
+      var cardId = 'kyc-card-' + suffix;
+      var hintId = 'kyc-' + suffix + '-hint';
       kycDocs[kind] = url || '';
       if (storagePath !== undefined) kycPaths[kind] = storagePath || '';
       var img = $(imgId), ph = $(phId), cardEl = $(cardId), hintEl = $(hintId);
@@ -966,6 +968,7 @@
       if (rec.aadhaar_front_url && !kycDocs.front) setKycDocPreview('front', rec.aadhaar_front_url, 'Aadhaar front loaded.', rec.aadhaar_front_path || '');
       if (rec.aadhaar_back_url && !kycDocs.back) setKycDocPreview('back', rec.aadhaar_back_url, 'Aadhaar back loaded.', rec.aadhaar_back_path || '');
       if (rec.selfie_url && !kycDocs.selfie) setKycDocPreview('selfie', rec.selfie_url, 'Current selfie loaded.', rec.selfie_path || '');
+      if (rec.tools_photo_url && !kycDocs.toolbox) setKycDocPreview('toolbox', rec.tools_photo_url, 'Toolbox photo loaded.', rec.tools_photo_path || '');
 
       var st = rec.status || 'pending';
       kycCurrentStatus = st;
@@ -1024,7 +1027,7 @@
     }
 
     function handleKycFileSelect(kind, file) {
-      var hintEl = $(kind === 'front' ? 'kyc-front-hint' : kind === 'back' ? 'kyc-back-hint' : 'kyc-selfie-hint');
+      var hintEl = $('kyc-' + (kind === 'front' ? 'front' : kind === 'back' ? 'back' : kind === 'selfie' ? 'selfie' : 'toolbox') + '-hint');
       if (!file) return;
       if (['image/jpeg', 'image/png', 'image/webp'].indexOf(file.type) < 0) {
         if (hintEl) hintEl.textContent = 'Only JPG, PNG or WebP images are allowed.';
@@ -1038,7 +1041,7 @@
       updateKycSubmitState();
       if (hintEl) hintEl.textContent = 'Uploading photo...';
 
-      var uploadKind = kind === 'front' ? 'kyc_front' : kind === 'back' ? 'kyc_back' : 'kyc_selfie';
+      var uploadKind = kind === 'front' ? 'kyc_front' : kind === 'back' ? 'kyc_back' : kind === 'selfie' ? 'kyc_selfie' : 'kyc_toolbox';
       var isRemote = session && session.accessToken && String(session.uuid || '').indexOf('test_') !== 0;
 
       if (isRemote) {
@@ -1155,9 +1158,11 @@
       var fFront = $('kyc-aadhaar-front');
       var fBack = $('kyc-aadhaar-back');
       var fSelfie = $('kyc-selfie-file');
+      var fToolbox = $('kyc-toolbox-file');
       if (fFront) fFront.addEventListener('change', function () { handleKycFileSelect('front', this.files[0]); });
       if (fBack) fBack.addEventListener('change', function () { handleKycFileSelect('back', this.files[0]); });
       if (fSelfie) fSelfie.addEventListener('change', function () { stopKycCamera(); handleKycFileSelect('selfie', this.files[0]); });
+      if (fToolbox) fToolbox.addEventListener('change', function () { handleKycFileSelect('toolbox', this.files[0]); });
 
       var camOpen = $('kyc-cam-open');
       var camSnap = $('kyc-cam-snap');
@@ -1261,7 +1266,7 @@
       var reqBtn = $('kyc-request-btn');
       if (reqBtn) {
         reqBtn.addEventListener('click', function () {
-          if (!kycDocs.front || !kycDocs.back || !kycDocs.selfie || !window.IGKycStore) return;
+          if (!kycDocs.front || !kycDocs.back || !kycDocs.selfie || ((kycCardData && kycCardData.partner_type) === 'carigar' && !kycDocs.toolbox) || !window.IGKycStore) return;
           var errEl = $('kyc-error');
           if (errEl) errEl.hidden = true;
           kycBusy.submit = true;
@@ -1302,9 +1307,11 @@
             aadhaar_front_url: kycDocs.front,
             aadhaar_back_url: kycDocs.back,
             selfie_url: kycDocs.selfie,
+            tools_photo_url: kycDocs.toolbox || '',
             aadhaar_front_path: kycPaths.front || '',
             aadhaar_back_path: kycPaths.back || '',
-            selfie_path: kycPaths.selfie || ''
+            selfie_path: kycPaths.selfie || '',
+            tools_photo_path: kycPaths.toolbox || ''
           };
 
           window.IGKycStore.submitRequest(payload, session && session.accessToken)
@@ -1373,12 +1380,15 @@
       var saved = FS ? FS.load(session.uuid, session.phone) : null;
       kycCardData = FS ? FS.mergeProfile(saved && saved.profile, card || session.profile || {}) : (card || session.profile || {});
       role = kycCardData.role || role || session.role || 'partner';
+      var toolboxCard = $('kyc-card-toolbox');
+      if (toolboxCard) toolboxCard.hidden = kycCardData.partner_type !== 'carigar';
       wireKycStepOnce();
 
       if (saved && saved.kycDocs) {
         if (saved.kycDocs.front && !kycDocs.front) setKycDocPreview('front', saved.kycDocs.front, 'Photo restored.', (saved.kycPaths && saved.kycPaths.front) || '');
         if (saved.kycDocs.back && !kycDocs.back) setKycDocPreview('back', saved.kycDocs.back, 'Photo restored.', (saved.kycPaths && saved.kycPaths.back) || '');
         if (saved.kycDocs.selfie && !kycDocs.selfie) setKycDocPreview('selfie', saved.kycDocs.selfie, 'Selfie restored.', (saved.kycPaths && saved.kycPaths.selfie) || '');
+        if (saved.kycDocs.toolbox && !kycDocs.toolbox) setKycDocPreview('toolbox', saved.kycDocs.toolbox, 'Toolbox photo restored.', (saved.kycPaths && saved.kycPaths.toolbox) || '');
       }
 
       if (FS) {
