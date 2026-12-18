@@ -20,7 +20,7 @@
 
   var PLAN_FEES = { partner: 109, supplier: 219, architect: 310 };
   var session = null, role = null, built = false, toggles = {}, files = {}, urls = {}, skill = 'intermediate';
-  var teamMode = 'solo', memberCount = 0, pendingCategoryId = '';
+  var teamMode = 'solo', memberCount = 0, pendingCategoryId = '', partnerType = '';
   var kycCurrentStatus = '';
   var FS = window.IGFlowState || null;
   var el = { fields: $('biz-fields'), form: $('biz-form'), save: $('biz-save'), error: $('biz-error') };
@@ -83,11 +83,66 @@
       '</div>';
   }
 
+  function buildExperience() {
+    return '<p class="biz-section">Experience</p><div class="field-row">' +
+      select('experience_years', 'Experience (in Years)', 'clock', [['0', 'Less than 1 year (New)']].concat(range(1, 40, function (n) { return n + (n === 1 ? ' year' : ' years'); })), 'Select experience') +
+      '</div>';
+  }
+
+  function buildAddressFields() {
+    return '<p class="biz-section">Current Address &amp; Geolocation</p>' +
+      '<div class="field addr-search-field"><label for="addr-search">Search address or auto-detect</label><div class="input">' + svg('pin') + '<input id="addr-search" type="text" placeholder="Search area, street, city..." autocomplete="off"></div><ul class="suggest" id="addr-suggest" hidden></ul><p class="hint" id="loc-hint">Tap below to auto-detect your accurate coordinates and address string.</p></div>' +
+      '<button type="button" class="btn-sm loc-btn" id="use-location">' + svg('pin').replace('<svg', '<svg class="btn-ic"') + 'Auto-detect Current Location</button>' +
+      field('address', 'Current Address', 'pin', '<textarea id="address" maxlength="300" placeholder="House / Shop / Street / Locality"></textarea>') +
+      '<div class="field-row">' + text('city', 'City', 'pin', 'City', 'maxlength="80"') + text('state', 'State', 'pin', 'State', 'maxlength="80"') + '</div>' +
+      text('pincode', 'Pincode', 'pin', '6 digit pincode', 'inputmode="numeric" maxlength="6"');
+  }
+
+  function buildPartnerType() {
+    return '<p class="biz-section">Aap kaun hain?</p><div class="field" data-field="partner_type">' +
+      '<label>Carigar ya Helper select karein</label><div class="skill-grid" role="radiogroup" aria-label="Carigar ya Helper">' +
+      [['carigar', 'Carigar'], ['helper', 'Helper']].map(function (type) {
+        return '<button type="button" class="skill-btn" role="radio" aria-checked="' + (partnerType === type[0] ? 'true' : 'false') + '" data-partner-type="' + type[0] + '">' + type[1] + '</button>';
+      }).join('') + '</div><p class="hint">Ek option select karne ke baad form khulega.</p></div>';
+  }
+
+  function buildPartnerForm() {
+    if (!partnerType) return '';
+    var isCarigar = partnerType === 'carigar', h = '';
+    h += select('category_id', 'Partner Category', 'list', [], 'Loading categories...');
+    if (isCarigar) {
+      h += '<p class="biz-section">Solo / Team</p><div class="field" data-field="team_mode"><label>Kya aap akele hain ya team hai?</label><div class="skill-grid" role="radiogroup" aria-label="Akele ya Team">' +
+        [['solo', 'Akele (Solo)'], ['team', 'Team']].map(function (t) { return '<button type="button" class="skill-btn" role="radio" aria-checked="' + (t[0] === teamMode ? 'true' : 'false') + '" data-team="' + t[0] + '">' + t[1] + '</button>'; }).join('') +
+        '</div><p class="hint">Agar aap akele kaam karte hain toh Solo chunein, warna Team.</p></div>' +
+        '<div id="team-members-wrap"' + (teamMode === 'team' ? '' : ' hidden') + '>' + select('team_members_count', 'Aapki team me kitne members hai?', 'user', range(2, 20, function (n) { return n + (n === 20 ? '+ members' : ' members'); }), 'Select team size') + '</div>';
+    }
+    h += '<p class="biz-section">Readiness Checklist</p>';
+    (isCarigar ? MANDATORY_PARTNER_CHECKS : [MANDATORY_PARTNER_CHECKS[0]]).forEach(function (item) {
+      if (typeof toggles[item[0]] !== 'boolean') toggles[item[0]] = null;
+      h += '<div class="mandatory-check" id="wrap-' + item[0] + '" data-field="' + item[0] + '"><span class="mc-text">' + item[1] + '</span><div class="mc-yn" role="radiogroup" aria-label="' + item[1] + '">' +
+        ['yes', 'no'].map(function (answer) { var active = toggles[item[0]] === (answer === 'yes'); return '<button type="button" class="mc-btn" role="radio" aria-checked="' + (active ? 'true' : 'false') + '" data-req-key="' + item[0] + '" data-yn="' + answer + '">' + (answer === 'yes' ? 'Yes' : 'No') + '</button>'; }).join('') + '</div></div>';
+    });
+    if (isCarigar) h += buildSkillLevel('Skill Level');
+    h += buildExperience() + '<p class="biz-section">Basic details (Required)</p>' + text('full_name', 'Full Name (as per Aadhaar)', 'user', 'Enter your exact name as on Aadhaar', 'maxlength="120"');
+    h += '<p class="biz-section">Date of Birth &amp; Age</p><div class="field-row">' + field('date_of_birth', 'Date of Birth (as per Aadhaar)', 'clock', '<input id="date_of_birth" type="date" max="' + new Date().toISOString().slice(0, 10) + '" min="1900-01-01"><button type="button" class="dob-set" id="dob-set" disabled>Set</button>', 'Select your exact date of birth.') + field('calculated_age', 'Calculated Age', 'num', '<input id="calculated_age" type="text" value="" readonly placeholder="Calculated automatically">') + '</div>';
+    if (isCarigar) h += text('business_name', 'Business Name', 'shop', 'Your business or display name', 'maxlength="150"');
+    return h + buildAddressFields();
+  }
+
+  function renderPartnerForm() {
+    var box = $('partner-type-fields');
+    if (!box) return;
+    box.innerHTML = buildPartnerForm();
+    if (partnerType) loadCategories();
+    wire();
+  }
+
   function build() {
     toggles = {};
     skill = 'intermediate';
     teamMode = 'solo';
     memberCount = 0;
+    partnerType = '';
     var h = '';
 
     // Cover Banner & Profile Picture (prominent for Architect & Supplier, available across roles)
@@ -102,36 +157,13 @@
       (role === 'partner' ? 'Profile and banner photo (optional). JPG, PNG or WebP, up to 5 MB.' : role === 'supplier' ? 'Always use your shop banner. JPG, PNG or WebP, up to 5 MB.' : 'Upload your profile picture & banner (JPG, PNG or WebP, up to 5 MB).') +
       '</p><p class="hint cover-hint" id="profile_photo-hint"></p>';
 
-    // Role-specific top banners & notices
+    // Partner fields open only after a Carigar or Helper is selected.
     if (role === 'partner') {
-      h += '<p class="biz-section">Solo / Team</p>';
-      h += '<div class="field" data-field="team_mode">' +
-        '<label>Kya aap akele hain ya team hai?</label>' +
-        '<div class="skill-grid" role="radiogroup" aria-label="Akele ya Team">' +
-        [['solo', 'Akele (Solo)'], ['team', 'Team']].map(function (t) {
-          var active = t[0] === teamMode;
-          return '<button type="button" class="skill-btn" role="radio" aria-checked="' + (active ? 'true' : 'false') + '" data-team="' + t[0] + '">' + t[1] + '</button>';
-        }).join('') +
-        '</div>' +
-        '<p class="hint">Agar aap akele kaam karte hain toh Solo chunein, warna Team.</p>' +
-        '</div>';
-      h += '<div id="team-members-wrap"' + (teamMode === 'team' ? '' : ' hidden') + '>' +
-        select('team_members_count', 'Aapki team me kitne members hai?', 'user', range(2, 20, function (n) { return n + (n === 20 ? '+ members' : ' members'); }), 'Select team size') +
-        '</div>';
-      h += '<p class="biz-section">Readiness Checklist</p>';
-      MANDATORY_PARTNER_CHECKS.forEach(function (item) {
-        toggles[item[0]] = null;
-        h += '<div class="mandatory-check" id="wrap-' + item[0] + '" data-field="' + item[0] + '">' +
-          '<span class="mc-text">' + item[1] + '</span>' +
-          '<div class="mc-yn" role="radiogroup" aria-label="' + item[1] + '">' +
-          '<button type="button" class="mc-btn" role="radio" aria-checked="false" data-req-key="' + item[0] + '" data-yn="yes">Yes</button>' +
-          '<button type="button" class="mc-btn" role="radio" aria-checked="false" data-req-key="' + item[0] + '" data-yn="no">No</button>' +
-          '</div>' +
-          '</div>';
-      });
+      h += buildPartnerType() + '<div id="partner-type-fields"></div>';
     }
 
     // Common Basic Details (Required for All Roles)
+    if (role !== 'partner') {
     h += '<p class="biz-section">Basic details (Required)</p>';
     h += text('full_name', 'Full Name (as per Aadhaar)', 'user', 'Enter your exact name as on Aadhaar', 'maxlength="120"');
     h += '<p class="biz-section">Date of Birth &amp; Age</p><div class="field-row">';
@@ -194,10 +226,11 @@
     h += field('address', 'Current Address', 'pin', '<textarea id="address" maxlength="300" placeholder="House / Shop / Street / Locality"></textarea>');
     h += '<div class="field-row">' + text('city', 'City', 'pin', 'City', 'maxlength="80"') + text('state', 'State', 'pin', 'State', 'maxlength="80"') + '</div>';
     h += text('pincode', 'Pincode', 'pin', '6 digit pincode', 'inputmode="numeric" maxlength="6"');
+    }
 
     el.fields.innerHTML = h;
     wire();
-    if (role === 'partner' || role === 'supplier') loadCategories();
+    if (role === 'supplier') loadCategories();
   }
 
   function loadCategories() {
@@ -229,6 +262,17 @@
   }
 
   function wire() {
+    Array.prototype.forEach.call(el.fields.querySelectorAll('[data-partner-type]'), function (b) {
+      if (b.getAttribute('data-wired')) return;
+      b.setAttribute('data-wired', '1');
+      b.addEventListener('click', function () {
+        partnerType = b.getAttribute('data-partner-type');
+        teamMode = 'solo'; memberCount = 0; toggles = {};
+        Array.prototype.forEach.call(el.fields.querySelectorAll('[data-partner-type]'), function (o) { o.setAttribute('aria-checked', o === b ? 'true' : 'false'); });
+        renderPartnerForm();
+        refresh(); scheduleDraftSave();
+      });
+    });
     var dob = $('date_of_birth');
     if (dob) {
       var dobSet = $('dob-set');
@@ -316,7 +360,8 @@
     // Cover banner & avatar uploads
     ['profile_photo', 'banner'].forEach(function (id) {
       var input = $(id);
-      if (!input) return;
+      if (!input || input.getAttribute('data-wired')) return;
+      input.setAttribute('data-wired', '1');
       input.addEventListener('change', function () {
         var f = this.files[0], hint = $(id + '-hint'), img = $(id + '-img');
         files[id] = null; img.hidden = true;
@@ -373,6 +418,7 @@
   }
   function wireLocation() {
     var hint = $('loc-hint'), box = $('addr-search'), list = $('addr-suggest'), timer = null;
+    if (!hint || !box || !list || !$('use-location')) return;
     $('use-location').addEventListener('click', function () {
       if (!navigator.geolocation) { hint.textContent = 'Location is not supported on this device.'; return; }
       hint.textContent = 'Detecting coordinates...';
@@ -453,15 +499,19 @@
     if (show) Array.prototype.forEach.call(el.fields.querySelectorAll('.field.bad'), function (f) { f.classList.remove('bad'); });
     var bad = null;
     function need(id, ok, msg) { if (!ok) { if (show) setBad(id, msg); bad = bad || id; } }
+    if (role === 'partner' && !partnerType) {
+      if (show) setBad('partner_type', 'Select Carigar or Helper to continue.');
+      return false;
+    }
     need('full_name', val('full_name').length >= 2, 'Enter full name as per Aadhaar.');
     var dobAge = calculateAge(val('date_of_birth'));
     need('date_of_birth', dobAge !== null && dobAge >= 18, 'Enter a valid Aadhaar date of birth. Minimum age is 18.');
-    need('business_name', val('business_name').length >= 2, 'Enter your business name.');
+    if ($('business_name')) need('business_name', val('business_name').length >= 2, 'Enter your business name.');
     if ($('category_id')) need('category_id', !!val('category_id'), 'Select a category.');
-    // Partner: require Yes/No selection for both readiness questions plus basic identity and address.
     if (role === 'partner') {
+      need('experience_years', val('experience_years') !== '', 'Select your experience in years.');
       need('has_tools', toggles.has_tools === true || toggles.has_tools === false, 'Select Yes or No.');
-      need('knows_work_completely', toggles.knows_work_completely === true || toggles.knows_work_completely === false, 'Select Yes or No.');
+      if (partnerType === 'carigar') need('knows_work_completely', toggles.knows_work_completely === true || toggles.knows_work_completely === false, 'Select Yes or No.');
       need('address', val('address').length >= 3, 'Enter your current address.');
       var badNode = bad && ($(bad) || (el.fields && el.fields.querySelector('[data-field="' + bad + '"]')));
       if (show && badNode) badNode.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -499,7 +549,7 @@
     function doSubmit() {
       var body = {
         full_name: val('full_name'),
-        business_name: val('business_name'),
+        business_name: $('business_name') ? val('business_name') : val('full_name'),
         date_of_birth: val('date_of_birth')
       };
       body.address = val('address');
@@ -509,12 +559,13 @@
       if (role === 'architect') {
         body.experience_years = val('experience_years');
       }
+      if (role === 'partner') { body.partner_type = partnerType; body.experience_years = val('experience_years'); }
       if ($('category_id')) body.category_id = val('category_id');
       if (role === 'partner' || role === 'architect') body.skill_level = skill;
       if (role === 'partner') {
         body.has_team = teamMode === 'team';
         body.has_tools = !!toggles.has_tools;
-        body.knows_work_completely = !!toggles.knows_work_completely;
+        body.knows_work_completely = partnerType === 'carigar' ? !!toggles.knows_work_completely : false;
         if (teamMode === 'team') body.team_members_count = parseInt(val('team_members_count'), 10) || 0;
       }
       if (role === 'architect') {
@@ -563,7 +614,7 @@
   function collectDraftBody() {
     var body = {
       full_name: val('full_name'),
-      business_name: val('business_name'),
+      business_name: $('business_name') ? val('business_name') : val('full_name'),
       date_of_birth: val('date_of_birth'),
       address: val('address'),
       city: val('city'),
@@ -574,6 +625,8 @@
     if ($('category_id')) body.category_id = val('category_id') || pendingCategoryId || '';
     if (role === 'partner' || role === 'architect') body.skill_level = skill;
     if (role === 'partner') {
+      body.partner_type = partnerType;
+      body.experience_years = val('experience_years');
       body.has_team = teamMode === 'team';
       if (typeof toggles.has_tools === 'boolean') body.has_tools = toggles.has_tools;
       if (typeof toggles.knows_work_completely === 'boolean') body.knows_work_completely = toggles.knows_work_completely;
@@ -1021,6 +1074,13 @@
         built = true;
         build();
       }
+      if (role === 'partner' && (card.partner_type === 'carigar' || card.partner_type === 'helper') && partnerType !== card.partner_type) {
+        partnerType = card.partner_type;
+        Array.prototype.forEach.call(el.fields.querySelectorAll('[data-partner-type]'), function (o) {
+          o.setAttribute('aria-checked', o.getAttribute('data-partner-type') === partnerType ? 'true' : 'false');
+        });
+        renderPartnerForm();
+      }
       var setInput = function (id, v) {
         if (v !== undefined && v !== null && v !== '' && $(id)) $(id).value = String(v);
       };
@@ -1222,6 +1282,7 @@
             category_id: c.category_id || null,
             category_name: c.category_name || '',
             skill_level: c.skill_level || 'intermediate',
+            partner_type: c.partner_type || '',
             has_team: !!c.has_team,
             team_members_count: c.team_members_count || 0,
             has_tools: !!c.has_tools,
