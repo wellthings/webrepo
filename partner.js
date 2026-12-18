@@ -10,8 +10,7 @@
     chosen: $('chosen-role'), phone: $('phone'), phoneHint: $('phone-hint'), send: $('send-otp'),
     otpField: $('otp-field'), otp: $('otp'), otpHint: $('otp-hint'), verify: $('verify-otp'), resend: $('resend-otp'),
     username: $('username'), usernameHint: $('username-hint'), password: $('password'), passwordHint: $('password-hint'),
-    toggle: $('toggle-password'), agree: $('agree'), create: $('create-btn'), error: $('form-error'),
-    roleNext: $('role-next'), signupBack: $('signup-back'), signupNext: $('signup-next')
+    toggle: $('toggle-password'), agree: $('agree'), create: $('create-btn'), error: $('form-error')
   };
   var fieldOf = function (input) { return input.closest('.field'); };
   var FS = window.IGFlowState || null;
@@ -59,42 +58,10 @@
     document.body.classList.remove('logging-in', 'si-logging-in');
   }
 
-  function updateRoleNextButton() {
-    if (!el.roleNext) return;
-    var activeSession = null;
-    try { activeSession = JSON.parse(sessionStorage.getItem('ig_session') || 'null'); } catch (e) {}
-    if (activeSession && activeSession.uuid) {
-      var st = FS ? FS.load(activeSession.uuid, activeSession.phone) : null;
-      var target = (st && st.currentStep) || 'business';
-      el.roleNext.textContent = target === 'card'
-        ? 'Next: Payment & Card \u2192'
-        : target === 'kyc'
-          ? 'Next: Verification \u2192'
-          : 'Next: Business Profile \u2192';
-      el.roleNext.hidden = false;
-      return;
-    }
-    var draft = FS ? FS.loadSignupDraft() : null;
-    if (state.role || (draft && draft.role)) {
-      el.roleNext.textContent = 'Next: Continue Signup \u2192';
-      el.roleNext.hidden = false;
-      return;
-    }
-    el.roleNext.hidden = true;
-  }
-
-  function updateSignupNavButtons() {
-    if (!el.signupNext) return;
-    var activeSession = null;
-    try { activeSession = JSON.parse(sessionStorage.getItem('ig_session') || 'null'); } catch (e) {}
-    el.signupNext.hidden = !(activeSession && activeSession.uuid);
-  }
-
   function openRoleStep(fromPop) {
     hideAllSections();
     if (el.stepRole) {
       el.stepRole.hidden = false;
-      updateRoleNextButton();
       el.stepRole.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
     if (!fromPop && FS) FS.pushRoute('role');
@@ -108,7 +75,6 @@
     el.chosen.textContent = ROLE_LABELS[r] || r;
     hideAllSections();
     el.stepSignup.hidden = false;
-    updateSignupNavButtons();
     if (FS) {
       FS.saveSignupDraft({
         role: state.role,
@@ -132,32 +98,6 @@
   $('change-role').addEventListener('click', function () {
     openRoleStep(false);
   });
-  if (el.signupBack) {
-    el.signupBack.addEventListener('click', function () {
-      openRoleStep(false);
-    });
-  }
-  if (el.signupNext) {
-    el.signupNext.addEventListener('click', function () {
-      document.dispatchEvent(new CustomEvent('ig:navigate-step', { detail: { step: 'business', fromPop: false } }));
-    });
-  }
-  if (el.roleNext) {
-    el.roleNext.addEventListener('click', function () {
-      var activeSession = null;
-      try { activeSession = JSON.parse(sessionStorage.getItem('ig_session') || 'null'); } catch (e) {}
-      if (activeSession && activeSession.uuid) {
-        var st = FS ? FS.load(activeSession.uuid, activeSession.phone) : null;
-        var target = (st && st.currentStep) || 'business';
-        document.dispatchEvent(new CustomEvent('ig:navigate-step', { detail: { step: target, fromPop: false } }));
-        return;
-      }
-      var draft = FS ? FS.loadSignupDraft() : null;
-      if (state.role || (draft && draft.role)) {
-        openSignupStep(state.role || draft.role, false);
-      }
-    });
-  }
 
   function resetForm() {
     phoneSeq++;
@@ -476,7 +416,6 @@
       openSignupStep(draft.role, true);
       if (FS) FS.pushRoute('signup', true);
     } else if (initStep !== 'login' && initStep !== 'si-login') {
-      updateRoleNextButton();
       if (FS) FS.pushRoute('role', true);
     }
   }

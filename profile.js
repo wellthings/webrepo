@@ -647,14 +647,6 @@
     draftTimer = setTimeout(function () { saveDraftNow(); }, 250);
   }
 
-  function updateBizNextBtn() {
-    var nextBtn = $('biz-next');
-    if (!nextBtn || !session) return;
-    var st = FS ? FS.load(session.uuid, session.phone) : null;
-    var unlocked = !!((st && (st.profileSubmitted || (st.maxStep >= 3))) || (session.profile && session.profile.business_name && kycCurrentStatus));
-    nextBtn.hidden = !unlocked;
-  }
-
   function hideAllOnboardingSteps() {
     ['step-role', 'step-login', 'step-si-login', 'step-signup', 'step-done', 'step-business', 'step-kyc', 'step-notready', 'step-restricted', 'step-card', 'step-download'].forEach(function (id) {
       var n = $(id);
@@ -924,11 +916,6 @@
 
       var st = rec.status || 'pending';
       kycCurrentStatus = st;
-      var kycNextBtn = $('kyc-next');
-      if (kycNextBtn) {
-        kycNextBtn.disabled = st !== 'approved';
-        kycNextBtn.title = st === 'approved' ? 'Proceed to Payment & Business Card' : 'Admin verification approve hone ke baad Next unlock hoga';
-      }
       box.hidden = false;
       box.className = 'kyc-status-card ' + st;
       if (pill) {
@@ -1196,7 +1183,6 @@
         var saved = FS ? FS.load(session.uuid, session.phone) : null;
         var merged = FS ? FS.mergeProfile(saved && saved.profile, kycCardData || session.profile || {}) : (kycCardData || session.profile || {});
         prefillBusinessFromCard(merged);
-        updateBizNextBtn();
         if (FS) {
           FS.save(session.uuid, { currentStep: 'business' }, session.phone);
           if (!fromPop) FS.pushRoute('business');
@@ -1210,18 +1196,6 @@
       var editBtn = $('kyc-edit-details');
       if (editBtn) {
         editBtn.addEventListener('click', function () { goBackToBusiness(false); });
-      }
-      var kycBackBtn = $('kyc-back');
-      if (kycBackBtn) {
-        kycBackBtn.addEventListener('click', function () { goBackToBusiness(false); });
-      }
-      var kycNextBtn = $('kyc-next');
-      if (kycNextBtn) {
-        kycNextBtn.addEventListener('click', function () {
-          if (kycCurrentStatus !== 'approved') return;
-          stopKycCamera();
-          showOnboardingCard(kycCardData || (session && session.profile) || {}, false);
-        });
       }
 
       var reqBtn = $('kyc-request-btn');
@@ -1389,7 +1363,6 @@
       build();
     }
     prefillBusinessFromCard(merged);
-    updateBizNextBtn();
     if (FS) {
       FS.save(session.uuid, { currentStep: 'business', role: role, phone: session.phone || '' }, session.phone);
       if (!fromPop) FS.pushRoute('business');
@@ -1409,7 +1382,6 @@
     var saved = (FS && session && session.uuid) ? FS.load(session.uuid, session.phone) : null;
     var merged = FS ? FS.mergeProfile(saved && saved.profile, (session && session.profile) || {}) : ((session && session.profile) || {});
     prefillBusinessFromCard(merged);
-    updateBizNextBtn();
     refresh();
   });
 
@@ -1458,54 +1430,6 @@
       }
       showOnboardingCard(merged, !!d.fromPop);
     }
-  });
-
-  // Top Back / Next / Logout controls for Business Profile & Business Card
-  var bizBack = $('biz-back');
-  if (bizBack) {
-    bizBack.addEventListener('click', function () {
-      saveDraftNow();
-      document.dispatchEvent(new CustomEvent('ig:navigate-step', { detail: { step: 'role', fromPop: false } }));
-    });
-  }
-  var bizNext = $('biz-next');
-  if (bizNext) {
-    bizNext.addEventListener('click', function () {
-      if (!session || !session.uuid) return;
-      if (!validate(true)) return;
-      var ageCheck = calculateAge(val('date_of_birth'));
-      if (ageCheck === null || ageCheck < 18) {
-        el.error.textContent = 'Enter a valid Aadhaar date of birth. Minimum age is 18.';
-        el.error.hidden = false;
-        return;
-      }
-      var cardData = buildCardDataFromForm(ageCheck);
-      saveDraftNow(true, 'kyc', 3, cardData);
-      showKycStep(cardData, false);
-    });
-  }
-  var cardBack = $('card-back');
-  if (cardBack) {
-    cardBack.addEventListener('click', function () {
-      try { session = JSON.parse(sessionStorage.getItem('ig_session')); } catch (err) {}
-      var merged = (session && session.profile) || kycCardData || {};
-      showKycStep(merged, false);
-    });
-  }
-
-  function doLogout() {
-    stopKycCamera();
-    saveDraftNow();
-    if (FS) FS.clearSessionOnly();
-    else {
-      try { sessionStorage.removeItem('ig_session'); } catch (err) {}
-    }
-    session = null;
-    document.dispatchEvent(new CustomEvent('ig:navigate-step', { detail: { step: 'role', fromPop: false } }));
-  }
-  ['biz-logout', 'kyc-logout', 'card-logout'].forEach(function (id) {
-    var btn = $(id);
-    if (btn) btn.addEventListener('click', doLogout);
   });
 
   // Partner is not ready to work yet: show the guidance screen instead of the onboarding card.

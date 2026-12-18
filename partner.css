@@ -243,16 +243,3 @@ body.pp.si-logging-in .pp-wrap > section:not(#step-si-login) { display: none; }
 .kyc-status-pill.approved { background: #dcfce7; color: #166534; }
 .kyc-status-pill.rejected { background: #fee2e2; color: #991b1b; }
 
-/* Step Back / Next Navigation Bar */
-.step-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-.step-nav-foot { margin: 16px 0 0; padding: 14px 0 0; border-bottom: 0; border-top: 1px solid var(--line); }
-.step-nav-left, .step-nav-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.step-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 7px 13px; border-radius: 9px; border: 1.5px solid #cbd5e1; background: #fff; color: var(--navy); font: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; text-decoration: none; transition: border-color 0.15s, background 0.15s, color 0.15s; }
-.step-btn:hover:not(:disabled) { border-color: var(--navy); background: #f8fafc; }
-.step-btn.next { border-color: var(--orange); background: var(--orange-soft); color: var(--orange-dark); }
-.step-btn.next:hover:not(:disabled) { background: #ffe8cf; border-color: var(--orange-dark); }
-.step-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.step-btn.logout { border-color: #e2e8f0; color: #64748b; font-weight: 600; }
-.step-btn.logout:hover:not(:disabled) { border-color: #fca5a5; color: #b91c1c; background: #fef2f2; }
-.step-badge { font-size: 0.78rem; font-weight: 700; color: var(--muted); }
-
