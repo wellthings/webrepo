@@ -13,7 +13,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Interagood">
   <link rel="stylesheet" href="style.css?v=20261106-g">
-  <link rel="stylesheet" href="partner.css?v=20261218b">
+  <link rel="stylesheet" href="partner.css?v=20261218c">
 </head>
 <body class="pp">
   <header class="pp-header">
@@ -27,6 +27,7 @@
     <div class="pp-wrap">
       <section id="step-role" aria-labelledby="pp-title">
         <div class="role-top-actions">
+          <button type="button" class="step-btn next" id="role-next" hidden>Next: Continue &rarr;</button>
           <a class="locked-login" href="#login" id="top-login">LOGIN</a>
           <a class="locked-login si-login-trigger" href="#si-login" id="top-si-login">SI LOGIN</a>
         </div>
@@ -108,6 +109,15 @@
       </section>
 
       <section id="step-signup" class="signup-card" hidden aria-labelledby="signup-title">
+        <div class="step-nav">
+          <div class="step-nav-left">
+            <button type="button" class="step-btn" id="signup-back">&larr; Back</button>
+          </div>
+          <div class="step-nav-right">
+            <span class="step-badge">Step 1 of 4</span>
+            <button type="button" class="step-btn next" id="signup-next" hidden>Next: Profile &rarr;</button>
+          </div>
+        </div>
         <div class="signup-head">
           <div style="display:inline-block;padding:4px 12px;background:#e7f6ee;color:#1f9d55;font-weight:700;font-size:0.82rem;border-radius:6px;margin-bottom:10px;border:1px solid #c3e6cb">TESTING MODE: OTP SYSTEM TURNED OFF</div>
           <h2 id="signup-title">Create your account</h2>
@@ -179,6 +189,16 @@
       </section>
 
       <section id="step-business" class="signup-card" hidden aria-labelledby="biz-title">
+        <div class="step-nav">
+          <div class="step-nav-left">
+            <button type="button" class="step-btn" id="biz-back">&larr; Back</button>
+          </div>
+          <div class="step-nav-right">
+            <span class="step-badge">Step 2 of 4</span>
+            <button type="button" class="step-btn next" id="biz-next" hidden>Next: Verification &rarr;</button>
+            <button type="button" class="step-btn logout" id="biz-logout">Logout</button>
+          </div>
+        </div>
         <div class="signup-head">
           <h2 id="biz-title">Business profile</h2>
           <p>Step 2 of 4. Enter details accurately as per Aadhaar.</p>
@@ -191,6 +211,16 @@
       </section>
 
       <section id="step-kyc" class="signup-card" hidden aria-labelledby="kyc-step-title">
+        <div class="step-nav">
+          <div class="step-nav-left">
+            <button type="button" class="step-btn" id="kyc-back">&larr; Back</button>
+          </div>
+          <div class="step-nav-right">
+            <span class="step-badge">Step 3 of 4</span>
+            <button type="button" class="step-btn next" id="kyc-next" disabled title="Admin verification approve hone ke baad Next unlock hoga">Next: Payment &rarr;</button>
+            <button type="button" class="step-btn logout" id="kyc-logout">Logout</button>
+          </div>
+        </div>
         <div class="signup-head kyc-step-head">
           <div>
             <h2 id="kyc-step-title">Document Verification</h2>
@@ -304,6 +334,15 @@
       </section>
 
       <section id="step-card" class="signup-card card-step" hidden aria-labelledby="card-title">
+        <div class="step-nav">
+          <div class="step-nav-left">
+            <button type="button" class="step-btn" id="card-back">&larr; Back</button>
+          </div>
+          <div class="step-nav-right">
+            <span class="step-badge">Step 4 of 4</span>
+            <button type="button" class="step-btn logout" id="card-logout">Logout</button>
+          </div>
+        </div>
         <div class="signup-head">
           <h2 id="card-title">Onboarding &amp; Business Card</h2>
           <p>Step 4 of 4. Complete payment to activate your account and unlock your Dashboard.</p>
@@ -363,9 +402,10 @@
 
   <script src="config.js?v=20261208a"></script>
   <script src="kyc-store.js?v=20261218a"></script>
-  <script src="partner.js?v=20261218a"></script>
-  <script src="profile.js?v=20261218c"></script>
-  <script src="user-login.js?v=20261218a"></script>
+  <script src="flow-state.js?v=20261218a"></script>
+  <script src="partner.js?v=20261218c"></script>
+  <script src="profile.js?v=20261218d"></script>
+  <script src="user-login.js?v=20261218c"></script>
   <script src="pwa.js?v=20261207a"></script>
 </body>
 </html>

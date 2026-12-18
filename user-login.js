@@ -29,15 +29,15 @@
   var siErrBox = $('si-lg-error');
   var siBusy = false;
 
+  var FS = window.IGFlowState || null;
+
   function hideOtherSteps() {
-    if ($('step-role')) $('step-role').hidden = true;
-    if ($('step-signup')) $('step-signup').hidden = true;
-    if ($('step-business')) $('step-business').hidden = true;
-    if ($('step-kyc')) $('step-kyc').hidden = true;
-    if ($('step-card')) $('step-card').hidden = true;
+    ['step-role', 'step-signup', 'step-done', 'step-business', 'step-kyc', 'step-notready', 'step-restricted', 'step-card', 'step-download'].forEach(function (id) {
+      if ($(id)) $(id).hidden = true;
+    });
   }
 
-  function show(on) {
+  function show(on, fromPop) {
     if (on) {
       document.body.classList.remove('si-logging-in');
       if ($('step-si-login')) $('step-si-login').hidden = true;
@@ -48,13 +48,14 @@
       hideOtherSteps();
       say('');
       if (phone) phone.focus();
-      if (location.hash !== '#login') history.replaceState(null, '', '#login');
-    } else if (location.hash === '#login') {
+      if (!fromPop && FS) FS.pushRoute('login');
+      else if (!fromPop && location.hash !== '#login') history.replaceState(null, '', '#login');
+    } else if (location.hash === '#login' && !fromPop) {
       history.replaceState(null, '', location.pathname + location.search);
     }
   }
 
-  function showSi(on) {
+  function showSi(on, fromPop) {
     if (on) {
       document.body.classList.remove('logging-in');
       if ($('step-login')) $('step-login').hidden = true;
@@ -65,8 +66,9 @@
       hideOtherSteps();
       saySi('');
       if (siPhone) siPhone.focus();
-      if (location.hash !== '#si-login') history.replaceState(null, '', '#si-login');
-    } else if (location.hash === '#si-login') {
+      if (!fromPop && FS) FS.pushRoute('si-login');
+      else if (!fromPop && location.hash !== '#si-login') history.replaceState(null, '', '#si-login');
+    } else if (location.hash === '#si-login' && !fromPop) {
       history.replaceState(null, '', location.pathname + location.search);
     }
   }
@@ -74,43 +76,56 @@
   if (topTrigger) {
     topTrigger.addEventListener('click', function (e) {
       e.preventDefault();
-      show(true);
+      show(true, false);
     });
   }
   if (backBtn) {
     backBtn.addEventListener('click', function () {
-      show(false);
-      if ($('step-role')) $('step-role').hidden = false;
+      show(false, false);
+      document.dispatchEvent(new CustomEvent('ig:navigate-step', { detail: { step: 'role', fromPop: false } }));
     });
   }
   if (signupBtn) {
     signupBtn.addEventListener('click', function () {
-      show(false);
-      if ($('step-role')) {
-        $('step-role').hidden = false;
-        $('step-role').scrollIntoView({ behavior: 'smooth' });
-      }
+      show(false, false);
+      document.dispatchEvent(new CustomEvent('ig:navigate-step', { detail: { step: 'role', fromPop: false } }));
     });
   }
 
   if (siTopTrigger) {
     siTopTrigger.addEventListener('click', function (e) {
       e.preventDefault();
-      showSi(true);
+      showSi(true, false);
     });
   }
   if (siBackBtn) {
     siBackBtn.addEventListener('click', function () {
-      showSi(false);
-      if ($('step-role')) $('step-role').hidden = false;
+      showSi(false, false);
+      document.dispatchEvent(new CustomEvent('ig:navigate-step', { detail: { step: 'role', fromPop: false } }));
     });
   }
 
+  document.addEventListener('ig:navigate-step', function (ev) {
+    var d = (ev && ev.detail) || {};
+    if (d.step === 'login' && form) {
+      show(true, !!d.fromPop);
+    } else if (d.step === 'si-login' && siForm) {
+      showSi(true, !!d.fromPop);
+    } else if (d.step && d.step !== 'login' && d.step !== 'si-login') {
+      document.body.classList.remove('logging-in', 'si-logging-in');
+      if ($('step-login')) $('step-login').hidden = true;
+      if ($('step-si-login')) $('step-si-login').hidden = true;
+    }
+  });
+
   function applyHashRoute() {
+    var active = null;
+    try { active = JSON.parse(sessionStorage.getItem('ig_session') || 'null'); } catch (e) {}
+    if (active && active.uuid && (location.hash === '#login' || location.hash === '#si-login')) return;
     if (location.hash === '#si-login' && siForm) {
-      showSi(true);
+      showSi(true, true);
     } else if (location.hash === '#login' && form) {
-      show(true);
+      show(true, true);
     }
   }
   applyHashRoute();
@@ -219,79 +234,115 @@
       saveSiSessionAndRedirect(d, phone ? phone.value : '');
       return;
     }
+    var phoneForKyc = (d.profile && d.profile.phone) || (phone ? phone.value : '') || '';
+    var savedFlow = FS ? FS.load(d.uuid, phoneForKyc) : null;
+    var p = FS ? FS.mergeProfile(savedFlow && savedFlow.profile, d.profile || {}) : (d.profile || {});
     var isPaid = d.payment_active !== undefined ? !!d.payment_active : d.payment_status === 'paid';
     sessionStorage.setItem('ig_session', JSON.stringify({
       uuid: d.uuid,
       role: d.role,
       username: d.username,
-      phone: (d.profile && d.profile.phone) || (phone ? phone.value : '') || '',
+      phone: phoneForKyc,
       payment_status: isPaid ? 'paid' : (d.payment_status || 'unpaid'),
       payment_active: isPaid,
       next_due_at: d.next_due_at || (d.profile && d.profile.next_due_at) || null,
       is_online: isPaid && !!d.is_online,
-      profile: d.profile || null,
+      profile: p,
       accessToken: d.accessToken,
       refreshToken: d.refreshToken
     }));
-    if (isPaid && d.profile_completed) {
+    if (isPaid && (d.profile_completed || (savedFlow && savedFlow.profileSubmitted))) {
       location.href = 'dashboard.html';
       return;
     }
-    show(false);
+    show(false, true);
     if ($('step-role')) $('step-role').hidden = true;
-    var p = d.profile || {};
-    if (d.role === 'partner' && p.verified === false) {
-      var until = p.restricted_until ? new Date(p.restricted_until).getTime() : 0;
-      if (until > Date.now()) {
-        document.dispatchEvent(new CustomEvent('ig:show-restricted', { detail: { until: until } }));
-        return;
-      }
-      if (d.profile_completed && $('step-business')) {
-        $('step-business').hidden = false;
-        document.dispatchEvent(new CustomEvent('ig:account', { detail: { role: d.role } }));
-        $('step-business').scrollIntoView({ behavior: 'smooth', block: 'start' });
-        return;
-      }
+
+    var until = p.restricted_until ? new Date(p.restricted_until).getTime() : 0;
+    if (d.role === 'partner' && until > Date.now()) {
+      document.dispatchEvent(new CustomEvent('ig:show-restricted', { detail: { until: until } }));
+      return;
     }
 
-    var phoneForKyc = (d.profile && d.profile.phone) || (phone ? phone.value : '') || '';
     var kycCheck = d.kyc_request
       ? Promise.resolve(d.kyc_request)
       : (window.IGKycStore ? window.IGKycStore.getByUser(d.uuid, phoneForKyc, d.accessToken) : Promise.resolve(null));
 
     kycCheck.then(function (rec) {
       var st = (rec && rec.status) || d.kyc_status || '';
-      if (rec && (st === 'pending' || st === 'rejected')) {
-        var cardData = Object.assign({}, rec, p);
-        try {
-          var s = JSON.parse(sessionStorage.getItem('ig_session') || '{}');
-          s.profile = cardData;
-          sessionStorage.setItem('ig_session', JSON.stringify(s));
-        } catch (e) {}
-        document.dispatchEvent(new CustomEvent('ig:show-kyc', { detail: { card: cardData } }));
-        return;
-      }
+      var mergedCard = FS ? FS.mergeProfile(p, rec || {}) : Object.assign({}, p, rec || {});
       if (st === 'approved') {
-        var approvedCard = Object.assign({}, rec || {}, p, {
-          reference_number: (rec && rec.reference_number) || d.reference_number || p.reference_number || ''
+        var approvedCard = Object.assign({}, mergedCard, {
+          reference_number: (rec && rec.reference_number) || d.reference_number || p.reference_number || '',
+          kyc_status: 'approved'
         });
         try {
           var s2 = JSON.parse(sessionStorage.getItem('ig_session') || '{}');
           s2.profile = approvedCard;
           sessionStorage.setItem('ig_session', JSON.stringify(s2));
         } catch (e) {}
+        if (FS) {
+          FS.save(d.uuid, {
+            role: d.role,
+            phone: phoneForKyc,
+            profileSubmitted: true,
+            maxStep: 4,
+            currentStep: 'card',
+            profile: approvedCard
+          }, phoneForKyc);
+        }
         document.dispatchEvent(new CustomEvent('ig:show-onboarding-card', { detail: { card: approvedCard } }));
         return;
       }
-      if (!d.profile_completed) {
-        if ($('step-business')) {
-          $('step-business').hidden = false;
-          document.dispatchEvent(new CustomEvent('ig:account', { detail: { role: d.role } }));
-          $('step-business').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+      if (rec && (st === 'pending' || st === 'rejected')) {
+        try {
+          var s = JSON.parse(sessionStorage.getItem('ig_session') || '{}');
+          s.profile = mergedCard;
+          sessionStorage.setItem('ig_session', JSON.stringify(s));
+        } catch (e) {}
+        if (FS) {
+          FS.save(d.uuid, {
+            role: d.role,
+            phone: phoneForKyc,
+            profileSubmitted: true,
+            maxStep: 3,
+            currentStep: 'kyc',
+            profile: mergedCard
+          }, phoneForKyc);
         }
-      } else {
-        document.dispatchEvent(new CustomEvent('ig:show-kyc', { detail: { card: d.profile } }));
+        document.dispatchEvent(new CustomEvent('ig:show-kyc', { detail: { card: mergedCard } }));
+        return;
       }
+
+      if (d.profile_completed || (savedFlow && savedFlow.profileSubmitted)) {
+        if (FS) {
+          FS.save(d.uuid, {
+            role: d.role,
+            phone: phoneForKyc,
+            profileSubmitted: true,
+            maxStep: 3,
+            profile: mergedCard
+          }, phoneForKyc);
+        }
+        if (savedFlow && savedFlow.currentStep === 'business') {
+          document.dispatchEvent(new CustomEvent('ig:navigate-step', { detail: { step: 'business', fromPop: false } }));
+        } else {
+          document.dispatchEvent(new CustomEvent('ig:show-kyc', { detail: { card: mergedCard } }));
+        }
+        return;
+      }
+
+      if (FS) {
+        FS.save(d.uuid, {
+          role: d.role,
+          phone: phoneForKyc,
+          currentStep: 'business',
+          maxStep: 2,
+          profile: mergedCard
+        }, phoneForKyc);
+      }
+      document.dispatchEvent(new CustomEvent('ig:navigate-step', { detail: { step: 'business', fromPop: false } }));
     });
   }
 

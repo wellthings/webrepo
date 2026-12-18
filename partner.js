@@ -10,9 +10,11 @@
     chosen: $('chosen-role'), phone: $('phone'), phoneHint: $('phone-hint'), send: $('send-otp'),
     otpField: $('otp-field'), otp: $('otp'), otpHint: $('otp-hint'), verify: $('verify-otp'), resend: $('resend-otp'),
     username: $('username'), usernameHint: $('username-hint'), password: $('password'), passwordHint: $('password-hint'),
-    toggle: $('toggle-password'), agree: $('agree'), create: $('create-btn'), error: $('form-error')
+    toggle: $('toggle-password'), agree: $('agree'), create: $('create-btn'), error: $('form-error'),
+    roleNext: $('role-next'), signupBack: $('signup-back'), signupNext: $('signup-next')
   };
   var fieldOf = function (input) { return input.closest('.field'); };
+  var FS = window.IGFlowState || null;
 
   function mark(input, hintEl, status, text) {
     var f = fieldOf(input);
@@ -49,24 +51,113 @@
     return wrapped;
   }
 
+  function hideAllSections() {
+    ['step-role', 'step-login', 'step-si-login', 'step-signup', 'step-done', 'step-business', 'step-kyc', 'step-notready', 'step-restricted', 'step-card', 'step-download'].forEach(function (id) {
+      var n = $(id);
+      if (n) n.hidden = true;
+    });
+    document.body.classList.remove('logging-in', 'si-logging-in');
+  }
+
+  function updateRoleNextButton() {
+    if (!el.roleNext) return;
+    var activeSession = null;
+    try { activeSession = JSON.parse(sessionStorage.getItem('ig_session') || 'null'); } catch (e) {}
+    if (activeSession && activeSession.uuid) {
+      var st = FS ? FS.load(activeSession.uuid, activeSession.phone) : null;
+      var target = (st && st.currentStep) || 'business';
+      el.roleNext.textContent = target === 'card'
+        ? 'Next: Payment & Card \u2192'
+        : target === 'kyc'
+          ? 'Next: Verification \u2192'
+          : 'Next: Business Profile \u2192';
+      el.roleNext.hidden = false;
+      return;
+    }
+    var draft = FS ? FS.loadSignupDraft() : null;
+    if (state.role || (draft && draft.role)) {
+      el.roleNext.textContent = 'Next: Continue Signup \u2192';
+      el.roleNext.hidden = false;
+      return;
+    }
+    el.roleNext.hidden = true;
+  }
+
+  function updateSignupNavButtons() {
+    if (!el.signupNext) return;
+    var activeSession = null;
+    try { activeSession = JSON.parse(sessionStorage.getItem('ig_session') || 'null'); } catch (e) {}
+    el.signupNext.hidden = !(activeSession && activeSession.uuid);
+  }
+
+  function openRoleStep(fromPop) {
+    hideAllSections();
+    if (el.stepRole) {
+      el.stepRole.hidden = false;
+      updateRoleNextButton();
+      el.stepRole.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    if (!fromPop && FS) FS.pushRoute('role');
+  }
+
+  function openSignupStep(chosenRole, fromPop) {
+    var r = chosenRole || state.role || (FS && FS.loadSignupDraft() && FS.loadSignupDraft().role) || 'partner';
+    if (state.role && state.role !== r) resetForm();
+    state.role = r;
+    cards.forEach(function (c) { c.setAttribute('aria-checked', c.getAttribute('data-role') === r ? 'true' : 'false'); });
+    el.chosen.textContent = ROLE_LABELS[r] || r;
+    hideAllSections();
+    el.stepSignup.hidden = false;
+    updateSignupNavButtons();
+    if (FS) {
+      FS.saveSignupDraft({
+        role: state.role,
+        phone: el.phone.value,
+        username: el.username.value,
+        agree: el.agree.checked
+      });
+      if (!fromPop) FS.pushRoute('signup');
+    }
+    el.stepSignup.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
   // role selection -> opens Signup directly
   var cards = Array.prototype.slice.call(document.querySelectorAll('.role-card'));
   cards.forEach(function (card) {
     card.addEventListener('click', function () {
-      var role = card.getAttribute('data-role');
-      if (state.role !== role) resetForm();
-      state.role = role;
-      cards.forEach(function (c) { c.setAttribute('aria-checked', c === card ? 'true' : 'false'); });
-      el.chosen.textContent = ROLE_LABELS[role] || role;
-      el.stepRole.hidden = true;
-      el.stepSignup.hidden = false;
-      el.stepSignup.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      openSignupStep(card.getAttribute('data-role'), false);
     });
   });
+
   $('change-role').addEventListener('click', function () {
-    el.stepSignup.hidden = true;
-    el.stepRole.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    openRoleStep(false);
   });
+  if (el.signupBack) {
+    el.signupBack.addEventListener('click', function () {
+      openRoleStep(false);
+    });
+  }
+  if (el.signupNext) {
+    el.signupNext.addEventListener('click', function () {
+      document.dispatchEvent(new CustomEvent('ig:navigate-step', { detail: { step: 'business', fromPop: false } }));
+    });
+  }
+  if (el.roleNext) {
+    el.roleNext.addEventListener('click', function () {
+      var activeSession = null;
+      try { activeSession = JSON.parse(sessionStorage.getItem('ig_session') || 'null'); } catch (e) {}
+      if (activeSession && activeSession.uuid) {
+        var st = FS ? FS.load(activeSession.uuid, activeSession.phone) : null;
+        var target = (st && st.currentStep) || 'business';
+        document.dispatchEvent(new CustomEvent('ig:navigate-step', { detail: { step: target, fromPop: false } }));
+        return;
+      }
+      var draft = FS ? FS.loadSignupDraft() : null;
+      if (state.role || (draft && draft.role)) {
+        openSignupStep(state.role || draft.role, false);
+      }
+    });
+  }
 
   function resetForm() {
     phoneSeq++;
@@ -233,7 +324,18 @@
     el.toggle.querySelector('.eye-off').hidden = !show;
   });
 
-  el.agree.addEventListener('change', refresh);
+  function syncSignupDraft() {
+    if (!FS || !state.role) return;
+    FS.saveSignupDraft({
+      role: state.role,
+      phone: el.phone.value,
+      username: el.username.value,
+      agree: el.agree.checked
+    });
+  }
+  el.phone.addEventListener('input', syncSignupDraft);
+  el.username.addEventListener('input', syncSignupDraft);
+  el.agree.addEventListener('change', function () { syncSignupDraft(); refresh(); });
   function refresh() {
     el.create.disabled = !(el.agree.checked && state.phoneOk && state.usernameOk && state.passwordOk);
   }
@@ -248,10 +350,12 @@
 
     function proceedToBusiness(d) {
       var ph = el.phone.value, un = el.username.value.trim();
+      var uid = d.uuid || ('usr_' + Date.now().toString(36));
+      var chosenRole = d.role || state.role;
       try {
         sessionStorage.setItem('ig_session', JSON.stringify({
-          uuid: d.uuid || ('usr_' + Date.now().toString(36)),
-          role: d.role || state.role,
+          uuid: uid,
+          role: chosenRole,
           username: d.username || un,
           phone: ph,
           payment_status: 'unpaid',
@@ -259,11 +363,21 @@
           refreshToken: d.refreshToken || 'test_refresh'
         }));
       } catch (err) { /* storage unavailable */ }
+      if (FS) {
+        FS.clearSignupDraft();
+        FS.save(uid, {
+          role: chosenRole,
+          phone: ph,
+          currentStep: 'business',
+          maxStep: 2
+        }, ph);
+        FS.pushRoute('business');
+      }
       el.stepRole.hidden = el.stepSignup.hidden = true;
-      $('done-summary').textContent = (ROLE_LABELS[state.role] || state.role) + ' - +91 ' + ph.slice(0, 3) + 'XXXXXXX - ' + un.slice(0, 2) + 'XXXX';
+      $('done-summary').textContent = (ROLE_LABELS[chosenRole] || chosenRole) + ' - +91 ' + ph.slice(0, 3) + 'XXXXXXX - ' + un.slice(0, 2) + 'XXXX';
       el.stepDone.hidden = false;
       $('step-business').hidden = false;
-      document.dispatchEvent(new CustomEvent('ig:account', { detail: { role: state.role } }));
+      document.dispatchEvent(new CustomEvent('ig:account', { detail: { role: chosenRole } }));
       $('step-business').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
@@ -280,37 +394,109 @@
     });
   });
 
+  function restoreActiveSessionOrDraft() {
+    var savedSession = null;
+    try { savedSession = JSON.parse(sessionStorage.getItem('ig_session') || 'null'); } catch (e) {}
 
-  // Resume unpaid onboarding payment step if redirected from dashboard guard
-  if (location.hash === '#onboarding-pay') {
-    try {
-      var saved = JSON.parse(sessionStorage.getItem('ig_session') || 'null');
-      if (saved && saved.uuid) {
-        if (el.stepRole) el.stepRole.hidden = true;
-        var sp = saved.profile || {};
-        if (saved.role === 'partner' && sp.business_name && sp.verified === false) {
-          var suntil = sp.restricted_until ? new Date(sp.restricted_until).getTime() : 0;
-          if (suntil > Date.now()) {
-            setTimeout(function () { document.dispatchEvent(new CustomEvent('ig:show-restricted', { detail: { until: suntil } })); }, 30);
-          } else {
-            $('step-business').hidden = false;
-            setTimeout(function () { document.dispatchEvent(new CustomEvent('ig:account', { detail: { role: saved.role || 'partner' } })); }, 30);
-          }
-        } else if (sp.business_name) {
-          var kycP = window.IGKycStore
-            ? window.IGKycStore.getByUser(saved.uuid, saved.phone || sp.phone, saved.accessToken)
-            : Promise.resolve(null);
-          kycP.then(function (rec) {
-            var evName = (rec && rec.status === 'approved') ? 'ig:show-onboarding-card' : 'ig:show-kyc';
-            setTimeout(function () { document.dispatchEvent(new CustomEvent(evName, { detail: { card: Object.assign({}, sp, rec || {}) } })); }, 30);
+    if (savedSession && savedSession.uuid) {
+      hideAllSections();
+      var sp = savedSession.profile || {};
+      var savedFlow = FS ? FS.load(savedSession.uuid, savedSession.phone || sp.phone) : null;
+      var mergedProfile = FS ? FS.mergeProfile(savedFlow && savedFlow.profile, sp) : sp;
+      savedSession.profile = mergedProfile;
+      try { sessionStorage.setItem('ig_session', JSON.stringify(savedSession)); } catch (e) {}
+
+      var kycP = window.IGKycStore
+        ? window.IGKycStore.getByUser(savedSession.uuid, savedSession.phone || mergedProfile.phone, savedSession.accessToken)
+        : Promise.resolve(null);
+
+      kycP.then(function (rec) {
+        var st = (rec && rec.status) || mergedProfile.kyc_status || '';
+        var hashStep = FS ? FS.getStepFromHash(location.hash) : 'role';
+        var desired = (hashStep === 'business' || hashStep === 'kyc' || hashStep === 'card')
+          ? hashStep
+          : ((savedFlow && savedFlow.currentStep) || '');
+
+        if (st === 'approved') {
+          var approvedCard = Object.assign({}, mergedProfile, rec || {}, {
+            reference_number: (rec && rec.reference_number) || mergedProfile.reference_number || ''
           });
-        } else {
-          $('step-business').hidden = false;
-          setTimeout(function () { document.dispatchEvent(new CustomEvent('ig:account', { detail: { role: saved.role || 'partner' } })); }, 30);
+          if (desired === 'kyc') {
+            document.dispatchEvent(new CustomEvent('ig:show-kyc', { detail: { card: approvedCard, fromPop: true } }));
+          } else if (desired === 'business') {
+            document.dispatchEvent(new CustomEvent('ig:navigate-step', { detail: { step: 'business', fromPop: true } }));
+          } else {
+            document.dispatchEvent(new CustomEvent('ig:show-onboarding-card', { detail: { card: approvedCard, fromPop: true } }));
+          }
+          return;
+        }
+
+        if ((rec && (st === 'pending' || st === 'rejected')) || (savedFlow && savedFlow.profileSubmitted) || mergedProfile.business_name) {
+          var card = Object.assign({}, mergedProfile, rec || {});
+          if (desired === 'business') {
+            document.dispatchEvent(new CustomEvent('ig:navigate-step', { detail: { step: 'business', fromPop: true } }));
+          } else {
+            document.dispatchEvent(new CustomEvent('ig:show-kyc', { detail: { card: card, fromPop: true } }));
+          }
+          return;
+        }
+
+        document.dispatchEvent(new CustomEvent('ig:navigate-step', { detail: { step: 'business', fromPop: true } }));
+      });
+      return;
+    }
+
+    // No active session: restore pre-auth signup draft if present
+    var draft = FS ? FS.loadSignupDraft() : null;
+    if (draft && draft.role) {
+      state.role = draft.role;
+      cards.forEach(function (c) { c.setAttribute('aria-checked', c.getAttribute('data-role') === draft.role ? 'true' : 'false'); });
+      el.chosen.textContent = ROLE_LABELS[draft.role] || draft.role;
+      if (draft.phone) {
+        el.phone.value = draft.phone;
+        if (/^[6-9]\d{9}$/.test(draft.phone)) {
+          state.phoneOk = true;
+          state.verified = true;
+          state.otpToken = 'test_token_' + draft.phone;
+          mark(el.phone, el.phoneHint, 'ok', 'Mobile number accepted (Test mode - OTP bypassed).');
         }
       }
-    } catch (e) {}
+      if (draft.username) {
+        el.username.value = draft.username;
+        if (/^[A-Za-z0-9._]{3,60}$/.test(draft.username)) {
+          runUsernameCheck(draft.username, 0);
+        }
+      }
+      if (draft.agree) el.agree.checked = true;
+      refresh();
+    }
+
+    var initStep = FS ? FS.getStepFromHash(location.hash) : 'role';
+    if (initStep === 'signup' && draft && draft.role) {
+      openSignupStep(draft.role, true);
+      if (FS) FS.pushRoute('signup', true);
+    } else if (initStep !== 'login' && initStep !== 'si-login') {
+      updateRoleNextButton();
+      if (FS) FS.pushRoute('role', true);
+    }
   }
+
+  document.addEventListener('ig:navigate-step', function (ev) {
+    var d = (ev && ev.detail) || {};
+    if (d.step === 'role') {
+      openRoleStep(!!d.fromPop);
+    } else if (d.step === 'signup') {
+      openSignupStep(d.role || state.role, !!d.fromPop);
+    }
+  });
+
+  window.addEventListener('popstate', function (ev) {
+    var st = (ev && ev.state && ev.state.igStep) || (FS ? FS.getStepFromHash(location.hash) : 'role');
+    if (st === 'resume') st = 'card';
+    document.dispatchEvent(new CustomEvent('ig:navigate-step', { detail: { step: st, fromPop: true } }));
+  });
+
+  restoreActiveSessionOrDraft();
 
   // terms and privacy, fetched from the backend (stored in the admin_uploads bucket)
   var modal = $('doc-modal'), body = $('doc-body'), lastFocus = null;

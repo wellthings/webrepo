@@ -20,7 +20,9 @@
 
   var PLAN_FEES = { partner: 109, supplier: 219, architect: 310 };
   var session = null, role = null, built = false, toggles = {}, files = {}, urls = {}, skill = 'intermediate';
-  var teamMode = 'solo', memberCount = 0;
+  var teamMode = 'solo', memberCount = 0, pendingCategoryId = '';
+  var kycCurrentStatus = '';
+  var FS = window.IGFlowState || null;
   var el = { fields: $('biz-fields'), form: $('biz-form'), save: $('biz-save'), error: $('biz-error') };
 
   function svg(name) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[name] + '</svg>'; }
@@ -200,6 +202,7 @@
 
   function loadCategories() {
     var sel = $('category_id');
+    if (!sel) return;
     var endpoint = role === 'partner' ? '/categories/partner' : '/categories/supplier';
     fetch(API + endpoint).then(function (r) { return r.json(); }).then(function (d) {
       var rows = (d && d.data) || [];
@@ -209,11 +212,19 @@
       sel.innerHTML = '<option value="">Select category</option>' + rows.map(function (c) {
         return '<option value="' + c.id + '">' + String(c.name).replace(/</g, '&lt;') + '</option>';
       }).join('');
+      if (pendingCategoryId && $(sel.id)) {
+        sel.value = String(pendingCategoryId);
+        refresh();
+      }
     }).catch(function () {
       var fallback = (window.CATALOG && window.CATALOG[role]) || [];
       sel.innerHTML = '<option value="">Select category</option>' + fallback.map(function (c, i) {
         return '<option value="' + (i + 1) + '">' + String(c.name).replace(/</g, '&lt;') + '</option>';
       }).join('');
+      if (pendingCategoryId && $(sel.id)) {
+        sel.value = String(pendingCategoryId);
+        refresh();
+      }
     });
   }
 
@@ -262,6 +273,7 @@
           o.setAttribute('aria-checked', o === b ? 'true' : 'false');
         });
         refresh();
+        scheduleDraftSave();
       });
     });
 
@@ -277,6 +289,7 @@
         var wrap = $('wrap-' + key);
         if (wrap) wrap.classList.toggle('checked', isYes);
         refresh();
+        scheduleDraftSave();
       });
     });
 
@@ -290,12 +303,14 @@
         var wrap = $('team-members-wrap');
         if (wrap) wrap.hidden = teamMode !== 'team';
         refresh();
+        scheduleDraftSave();
       });
     });
     var memberSel = $('team_members_count');
     if (memberSel) memberSel.addEventListener('change', function () {
       memberCount = parseInt(memberSel.value, 10) || 0;
       refresh();
+      scheduleDraftSave();
     });
 
     // Cover banner & avatar uploads
@@ -317,6 +332,7 @@
           img.src = url;
           img.hidden = false;
           hint.textContent = id === 'banner' ? 'Banner saved.' : 'Profile photo saved.';
+          scheduleDraftSave();
         }).catch(function (err) {
           files[id] = null; urls[id] = null; input.value = '';
           hint.textContent = err.message;
@@ -326,7 +342,9 @@
 
     wireLocation();
     var pin = $('pincode');
-    if (pin) pin.addEventListener('input', function () { pin.value = pin.value.replace(/\D/g, '').slice(0, 6); refresh(); });
+    if (pin) pin.addEventListener('input', function () { pin.value = pin.value.replace(/\D/g, '').slice(0, 6); refresh(); scheduleDraftSave(); });
+    el.fields.addEventListener('input', scheduleDraftSave);
+    el.fields.addEventListener('change', scheduleDraftSave);
   }
 
   // ---- location: browser geolocation + OpenStreetMap Nominatim ----
@@ -522,30 +540,12 @@
         return;
       }
 
-      var catName = ($('category_id') && $('category_id').selectedIndex >= 0 && $('category_id').options[$('category_id').selectedIndex])
-        ? $('category_id').options[$('category_id').selectedIndex].text
-        : '';
-      var cardData = Object.assign({}, body, {
-        user_uuid: session.uuid,
-        uuid: session.uuid,
-        username: session.username || 'member',
-        phone: session.phone || (session.profile && session.profile.phone) || '',
-        role: role,
-        age: ageCheck,
-        category_id: body.category_id ? Number(body.category_id) : null,
-        category_name: catName,
-        ig_id: session.ig_id || (session.profile && session.profile.ig_id) || ('IG-' + String(session.uuid).slice(-6).toUpperCase()),
-        payment_status: session.payment_status || 'unpaid',
-        address: body.address || ''
-      });
-      try {
-        session.profile = cardData;
-        sessionStorage.setItem('ig_session', JSON.stringify(session));
-      } catch (err) {}
+      var cardData = buildCardDataFromForm(ageCheck);
+      saveDraftNow(true, 'kyc', 3, cardData);
       submitting = false;
       el.save.textContent = 'Submit & Continue to Verification';
       refresh();
-      showKycStep(cardData);
+      showKycStep(cardData, false);
     }
 
     // Partner: coordinates are required; geocode the typed address if none was detected.
@@ -560,11 +560,128 @@
     }
   });
 
-  function showOnboardingCard(card) {
-      var stepBiz = $('step-business'), stepCard = $('step-card'), stepDone = $('step-done');
-      if (stepBiz) stepBiz.hidden = true;
-      if (stepDone) stepDone.hidden = true;
+  function collectDraftBody() {
+    var body = {
+      full_name: val('full_name'),
+      business_name: val('business_name'),
+      date_of_birth: val('date_of_birth'),
+      address: val('address'),
+      city: val('city'),
+      state: val('state'),
+      pincode: val('pincode')
+    };
+    if (role === 'architect') body.experience_years = val('experience_years');
+    if ($('category_id')) body.category_id = val('category_id') || pendingCategoryId || '';
+    if (role === 'partner' || role === 'architect') body.skill_level = skill;
+    if (role === 'partner') {
+      body.has_team = teamMode === 'team';
+      if (typeof toggles.has_tools === 'boolean') body.has_tools = toggles.has_tools;
+      if (typeof toggles.knows_work_completely === 'boolean') body.knows_work_completely = toggles.knows_work_completely;
+      if (teamMode === 'team') body.team_members_count = parseInt(val('team_members_count'), 10) || memberCount || 0;
+    }
+    if (role === 'architect') {
+      body.courses_completed = val('courses_completed');
+      body.education = val('courses_completed');
+      body.design_software = val('design_software');
+    }
+    if (role === 'supplier') {
+      body.shop_years = val('shop_years') !== '' ? parseInt(val('shop_years'), 10) : '';
+    }
+    if (coords) { body.latitude = coords.lat; body.longitude = coords.lng; }
+    if (urls.profile_photo) body.profile_photo_url = urls.profile_photo;
+    if (urls.banner) body.banner_url = urls.banner;
+    return body;
+  }
+
+  function buildCardDataFromForm(ageCheck) {
+    var body = collectDraftBody();
+    if (role === 'supplier' && !coords) { body.latitude = 26.8467; body.longitude = 80.9462; }
+    var catEl = $('category_id');
+    var catName = (catEl && catEl.selectedIndex > 0 && catEl.options[catEl.selectedIndex])
+      ? catEl.options[catEl.selectedIndex].text
+      : ((session && session.profile && session.profile.category_name) || '');
+    return Object.assign({}, (session && session.profile) || {}, body, {
+      user_uuid: session.uuid,
+      uuid: session.uuid,
+      username: session.username || 'member',
+      phone: session.phone || (session.profile && session.profile.phone) || '',
+      role: role,
+      age: ageCheck != null ? ageCheck : calculateAge(body.date_of_birth),
+      category_id: body.category_id ? Number(body.category_id) : null,
+      category_name: catName,
+      ig_id: session.ig_id || (session.profile && session.profile.ig_id) || ('IG-' + String(session.uuid).slice(-6).toUpperCase()),
+      payment_status: session.payment_status || 'unpaid',
+      address: body.address || ''
+    });
+  }
+
+  var draftTimer = null;
+  function saveDraftNow(submittedFlag, nextStep, minMaxStep, explicitCard) {
+    if (!session || !session.uuid) return;
+    var data = explicitCard || Object.assign({}, (session && session.profile) || {}, collectDraftBody(), {
+      role: role || session.role || 'partner',
+      user_uuid: session.uuid,
+      phone: session.phone || ''
+    });
+    if ($('category_id') && $('category_id').selectedIndex > 0) {
+      data.category_name = $('category_id').options[$('category_id').selectedIndex].text;
+    }
+    try {
+      session.profile = Object.assign({}, session.profile || {}, data);
+      sessionStorage.setItem('ig_session', JSON.stringify(session));
+    } catch (e) {}
+    if (FS) {
+      var patch = {
+        role: role || session.role,
+        phone: session.phone || data.phone || '',
+        profile: data
+      };
+      if (submittedFlag === true) patch.profileSubmitted = true;
+      if (nextStep) patch.currentStep = nextStep;
+      if (typeof minMaxStep === 'number') patch.maxStep = minMaxStep;
+      FS.save(session.uuid, patch, session.phone || data.phone);
+    }
+  }
+  function scheduleDraftSave() {
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(function () { saveDraftNow(); }, 250);
+  }
+
+  function updateBizNextBtn() {
+    var nextBtn = $('biz-next');
+    if (!nextBtn || !session) return;
+    var st = FS ? FS.load(session.uuid, session.phone) : null;
+    var unlocked = !!((st && (st.profileSubmitted || (st.maxStep >= 3))) || (session.profile && session.profile.business_name && kycCurrentStatus));
+    nextBtn.hidden = !unlocked;
+  }
+
+  function hideAllOnboardingSteps() {
+    ['step-role', 'step-login', 'step-si-login', 'step-signup', 'step-done', 'step-business', 'step-kyc', 'step-notready', 'step-restricted', 'step-card', 'step-download'].forEach(function (id) {
+      var n = $(id);
+      if (n) n.hidden = true;
+    });
+    document.body.classList.remove('logging-in', 'si-logging-in');
+  }
+
+  function showOnboardingCard(card, fromPop) {
+      try { session = JSON.parse(sessionStorage.getItem('ig_session')); } catch (err) {}
+      if (!session || !session.uuid) return;
+      stopKycCamera();
+      hideAllOnboardingSteps();
+      var stepCard = $('step-card');
       if (!stepCard) { window.location.href = 'dashboard.html'; return; }
+      kycCurrentStatus = 'approved';
+      if (FS) {
+        FS.save(session.uuid, {
+          role: card.role || role || session.role,
+          phone: session.phone || card.phone || '',
+          profileSubmitted: true,
+          maxStep: 4,
+          currentStep: 'card',
+          profile: card
+        }, session.phone || card.phone);
+        if (!fromPop) FS.pushRoute('card');
+      }
 
       var r = card.role || role || (session && session.role) || 'partner';
       var bName = card.business_name || card.full_name || 'Your Business';
@@ -691,7 +808,7 @@
       if (!session) return;
       role = session.role || role;
       var cardObj = (ev && ev.detail && ev.detail.card) || session.profile || {};
-      showOnboardingCard(cardObj);
+      showOnboardingCard(cardObj, !!(ev && ev.detail && ev.detail.fromPop));
     });
 
     // ---- Step 3: Document Verification Page (Overview + Aadhaar Front/Back + Live Selfie) ----
@@ -740,6 +857,9 @@
         if (cardEl) cardEl.classList.remove('ready');
       }
       if (hintEl && hintText !== undefined) hintEl.textContent = hintText;
+      if (session && session.uuid && FS) {
+        FS.save(session.uuid, { kycDocs: kycDocs, kycPaths: kycPaths }, session.phone);
+      }
       updateKycSubmitState();
     }
 
@@ -803,6 +923,12 @@
       if (rec.selfie_url && !kycDocs.selfie) setKycDocPreview('selfie', rec.selfie_url, 'Current selfie loaded.', rec.selfie_path || '');
 
       var st = rec.status || 'pending';
+      kycCurrentStatus = st;
+      var kycNextBtn = $('kyc-next');
+      if (kycNextBtn) {
+        kycNextBtn.disabled = st !== 'approved';
+        kycNextBtn.title = st === 'approved' ? 'Proceed to Payment & Business Card' : 'Admin verification approve hone ke baad Next unlock hoga';
+      }
       box.hidden = false;
       box.className = 'kyc-status-card ' + st;
       if (pill) {
@@ -824,6 +950,13 @@
             });
             sessionStorage.setItem('ig_session', JSON.stringify(session));
           } catch (e) {}
+          if (FS) {
+            FS.save(session.uuid, {
+              maxStep: 4,
+              profileSubmitted: true,
+              profile: session.profile
+            }, session.phone);
+          }
         }
         if (cont) cont.hidden = false;
         if (reqBtn) reqBtn.textContent = 'Submitted & Approved';
@@ -896,16 +1029,50 @@
 
     function prefillBusinessFromCard(card) {
       if (!card) return;
-      if (!built) {
+      if (!built || (card.role && card.role !== role)) {
         role = card.role || role || (session && session.role) || 'partner';
         built = true;
         build();
       }
       var setInput = function (id, v) {
-        if (v !== undefined && v !== null && $(id)) $(id).value = String(v);
+        if (v !== undefined && v !== null && v !== '' && $(id)) $(id).value = String(v);
       };
+      if (card.category_id) pendingCategoryId = String(card.category_id);
+      if (card.skill_level) {
+        skill = String(card.skill_level).toLowerCase();
+        Array.prototype.forEach.call(el.fields.querySelectorAll('.skill-btn[data-skill]'), function (o) {
+          o.setAttribute('aria-checked', o.getAttribute('data-skill') === skill ? 'true' : 'false');
+        });
+      }
+      if (typeof card.has_team === 'boolean') {
+        teamMode = card.has_team ? 'team' : 'solo';
+        Array.prototype.forEach.call(el.fields.querySelectorAll('[data-team]'), function (o) {
+          o.setAttribute('aria-checked', o.getAttribute('data-team') === teamMode ? 'true' : 'false');
+        });
+        var tWrap = $('team-members-wrap');
+        if (tWrap) tWrap.hidden = teamMode !== 'team';
+      }
+      if (card.team_members_count) {
+        memberCount = parseInt(card.team_members_count, 10) || 0;
+        setInput('team_members_count', memberCount);
+      }
+      if (card.latitude != null && card.longitude != null) {
+        coords = { lat: Number(card.latitude), lng: Number(card.longitude) };
+        if ($('loc-hint')) $('loc-hint').textContent = 'Saved coordinates (' + coords.lat.toFixed(4) + ', ' + coords.lng.toFixed(4) + ').';
+      }
+      if (card.profile_photo_url) {
+        urls.profile_photo = card.profile_photo_url;
+        if ($('profile_photo-img')) { $('profile_photo-img').src = card.profile_photo_url; $('profile_photo-img').hidden = false; }
+        if ($('profile_photo-hint')) $('profile_photo-hint').textContent = 'Profile photo saved.';
+      }
+      if (card.banner_url) {
+        urls.banner = card.banner_url;
+        if ($('banner-img')) { $('banner-img').src = card.banner_url; $('banner-img').hidden = false; }
+        if ($('banner-hint')) $('banner-hint').textContent = 'Banner saved.';
+      }
       setInput('full_name', card.full_name);
       setInput('date_of_birth', card.date_of_birth);
+      if ($('dob-set') && card.date_of_birth) $('dob-set').disabled = false;
       if ($('calculated_age') && card.date_of_birth) {
         var a = calculateAge(card.date_of_birth);
         if (a !== null) $('calculated_age').value = a + ' years';
@@ -1018,16 +1185,42 @@
         });
       }
 
+      function goBackToBusiness(fromPop) {
+        stopKycCamera();
+        try { session = JSON.parse(sessionStorage.getItem('ig_session')); } catch (err) {}
+        if (!session || !session.uuid) {
+          document.dispatchEvent(new CustomEvent('ig:navigate-step', { detail: { step: 'role', fromPop: !!fromPop } }));
+          return;
+        }
+        hideAllOnboardingSteps();
+        var saved = FS ? FS.load(session.uuid, session.phone) : null;
+        var merged = FS ? FS.mergeProfile(saved && saved.profile, kycCardData || session.profile || {}) : (kycCardData || session.profile || {});
+        prefillBusinessFromCard(merged);
+        updateBizNextBtn();
+        if (FS) {
+          FS.save(session.uuid, { currentStep: 'business' }, session.phone);
+          if (!fromPop) FS.pushRoute('business');
+        }
+        if ($('step-business')) {
+          $('step-business').hidden = false;
+          $('step-business').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+
       var editBtn = $('kyc-edit-details');
       if (editBtn) {
-        editBtn.addEventListener('click', function () {
+        editBtn.addEventListener('click', function () { goBackToBusiness(false); });
+      }
+      var kycBackBtn = $('kyc-back');
+      if (kycBackBtn) {
+        kycBackBtn.addEventListener('click', function () { goBackToBusiness(false); });
+      }
+      var kycNextBtn = $('kyc-next');
+      if (kycNextBtn) {
+        kycNextBtn.addEventListener('click', function () {
+          if (kycCurrentStatus !== 'approved') return;
           stopKycCamera();
-          if ($('step-kyc')) $('step-kyc').hidden = true;
-          if ($('step-business')) {
-            prefillBusinessFromCard(kycCardData || (session && session.profile));
-            $('step-business').hidden = false;
-            $('step-business').scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }
+          showOnboardingCard(kycCardData || (session && session.profile) || {}, false);
         });
       }
 
@@ -1112,8 +1305,7 @@
       if (contBtn) {
         contBtn.addEventListener('click', function () {
           stopKycCamera();
-          if ($('step-kyc')) $('step-kyc').hidden = true;
-          showOnboardingCard(kycCardData || (session && session.profile) || {});
+          showOnboardingCard(kycCardData || (session && session.profile) || {}, false);
         });
       }
 
@@ -1133,18 +1325,39 @@
       }
     }
 
-    function showKycStep(card) {
+    function showKycStep(card, fromPop) {
       try { session = JSON.parse(sessionStorage.getItem('ig_session')); } catch (err) {}
-      var stepRole = $('step-role'), stepBiz = $('step-business'), stepCard = $('step-card'), stepDone = $('step-done'), stepKyc = $('step-kyc');
-      if (stepRole) stepRole.hidden = true;
-      if (stepBiz) stepBiz.hidden = true;
-      if (stepCard) stepCard.hidden = true;
-      if (stepDone) stepDone.hidden = true;
-      if (!stepKyc) { showOnboardingCard(card); return; }
+      if (!session || !session.uuid) {
+        document.dispatchEvent(new CustomEvent('ig:navigate-step', { detail: { step: 'role', fromPop: true } }));
+        return;
+      }
+      hideAllOnboardingSteps();
+      var stepKyc = $('step-kyc');
+      if (!stepKyc) { showOnboardingCard(card, fromPop); return; }
 
-      kycCardData = card || (session && session.profile) || {};
-      role = kycCardData.role || role || (session && session.role) || 'partner';
+      var saved = FS ? FS.load(session.uuid, session.phone) : null;
+      kycCardData = FS ? FS.mergeProfile(saved && saved.profile, card || session.profile || {}) : (card || session.profile || {});
+      role = kycCardData.role || role || session.role || 'partner';
       wireKycStepOnce();
+
+      if (saved && saved.kycDocs) {
+        if (saved.kycDocs.front && !kycDocs.front) setKycDocPreview('front', saved.kycDocs.front, 'Photo restored.', (saved.kycPaths && saved.kycPaths.front) || '');
+        if (saved.kycDocs.back && !kycDocs.back) setKycDocPreview('back', saved.kycDocs.back, 'Photo restored.', (saved.kycPaths && saved.kycPaths.back) || '');
+        if (saved.kycDocs.selfie && !kycDocs.selfie) setKycDocPreview('selfie', saved.kycDocs.selfie, 'Selfie restored.', (saved.kycPaths && saved.kycPaths.selfie) || '');
+      }
+
+      if (FS) {
+        FS.save(session.uuid, {
+          role: role,
+          phone: session.phone || kycCardData.phone || '',
+          profileSubmitted: true,
+          maxStep: 3,
+          currentStep: 'kyc',
+          profile: kycCardData
+        }, session.phone || kycCardData.phone);
+        if (!fromPop) FS.pushRoute('kyc');
+      }
+
       renderKycOverview(kycCardData);
       stepKyc.hidden = false;
       syncUserKycRecord();
@@ -1156,15 +1369,143 @@
       if (!session) return;
       role = session.role || role;
       var cardObj = (ev && ev.detail && ev.detail.card) || session.profile || {};
-      showKycStep(cardObj);
+      showKycStep(cardObj, !!(ev && ev.detail && ev.detail.fromPop));
     });
+
+  function openBusinessStep(fromPop) {
+    try { session = JSON.parse(sessionStorage.getItem('ig_session')); } catch (err) { session = null; }
+    if (!session || !session.uuid) {
+      document.dispatchEvent(new CustomEvent('ig:navigate-step', { detail: { step: 'role', fromPop: true } }));
+      return;
+    }
+    stopKycCamera();
+    hideAllOnboardingSteps();
+    var saved = FS ? FS.load(session.uuid, session.phone) : null;
+    var merged = FS ? FS.mergeProfile(saved && saved.profile, session.profile || {}) : (session.profile || {});
+    var targetRole = merged.role || session.role || role || 'partner';
+    if (!built || role !== targetRole) {
+      role = targetRole;
+      built = true;
+      build();
+    }
+    prefillBusinessFromCard(merged);
+    updateBizNextBtn();
+    if (FS) {
+      FS.save(session.uuid, { currentStep: 'business', role: role, phone: session.phone || '' }, session.phone);
+      if (!fromPop) FS.pushRoute('business');
+    }
+    if ($('step-business')) {
+      $('step-business').hidden = false;
+      $('step-business').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    refresh();
+  }
 
   document.addEventListener('ig:account', function (e) {
     try { session = JSON.parse(sessionStorage.getItem('ig_session')); } catch (err) { session = null; }
-    role = e.detail.role;
+    role = (e && e.detail && e.detail.role) || (session && session.role) || 'partner';
     built = true;
     build();
+    var saved = (FS && session && session.uuid) ? FS.load(session.uuid, session.phone) : null;
+    var merged = FS ? FS.mergeProfile(saved && saved.profile, (session && session.profile) || {}) : ((session && session.profile) || {});
+    prefillBusinessFromCard(merged);
+    updateBizNextBtn();
     refresh();
+  });
+
+  document.addEventListener('ig:navigate-step', function (ev) {
+    var d = (ev && ev.detail) || {};
+    var st = d.step;
+    if (st !== 'business' && st !== 'kyc' && st !== 'card') return;
+    try { session = JSON.parse(sessionStorage.getItem('ig_session')); } catch (err) { session = null; }
+    if (!session || !session.uuid) {
+      document.dispatchEvent(new CustomEvent('ig:navigate-step', { detail: { step: 'role', fromPop: true } }));
+      return;
+    }
+    var saved = FS ? FS.load(session.uuid, session.phone) : null;
+    var merged = FS ? FS.mergeProfile(saved && saved.profile, session.profile || {}) : (session.profile || {});
+
+    if (st === 'business') {
+      openBusinessStep(!!d.fromPop);
+      return;
+    }
+    if (st === 'kyc') {
+      var hasProfile = !!((saved && saved.profileSubmitted) || merged.business_name);
+      if (!hasProfile) {
+        openBusinessStep(true);
+        return;
+      }
+      showKycStep(merged, !!d.fromPop);
+      return;
+    }
+    if (st === 'card') {
+      var isApproved = kycCurrentStatus === 'approved' || merged.kyc_status === 'approved' || (saved && saved.maxStep >= 4 && merged.kyc_status === 'approved');
+      if (!isApproved) {
+        if (window.IGKycStore) {
+          window.IGKycStore.getByUser(session.uuid, session.phone || merged.phone, session.accessToken).then(function (rec) {
+            if (rec && rec.status === 'approved') {
+              showOnboardingCard(Object.assign({}, merged, rec), !!d.fromPop);
+            } else if ((saved && saved.profileSubmitted) || merged.business_name) {
+              showKycStep(merged, true);
+            } else {
+              openBusinessStep(true);
+            }
+          });
+        } else {
+          showKycStep(merged, true);
+        }
+        return;
+      }
+      showOnboardingCard(merged, !!d.fromPop);
+    }
+  });
+
+  // Top Back / Next / Logout controls for Business Profile & Business Card
+  var bizBack = $('biz-back');
+  if (bizBack) {
+    bizBack.addEventListener('click', function () {
+      saveDraftNow();
+      document.dispatchEvent(new CustomEvent('ig:navigate-step', { detail: { step: 'role', fromPop: false } }));
+    });
+  }
+  var bizNext = $('biz-next');
+  if (bizNext) {
+    bizNext.addEventListener('click', function () {
+      if (!session || !session.uuid) return;
+      if (!validate(true)) return;
+      var ageCheck = calculateAge(val('date_of_birth'));
+      if (ageCheck === null || ageCheck < 18) {
+        el.error.textContent = 'Enter a valid Aadhaar date of birth. Minimum age is 18.';
+        el.error.hidden = false;
+        return;
+      }
+      var cardData = buildCardDataFromForm(ageCheck);
+      saveDraftNow(true, 'kyc', 3, cardData);
+      showKycStep(cardData, false);
+    });
+  }
+  var cardBack = $('card-back');
+  if (cardBack) {
+    cardBack.addEventListener('click', function () {
+      try { session = JSON.parse(sessionStorage.getItem('ig_session')); } catch (err) {}
+      var merged = (session && session.profile) || kycCardData || {};
+      showKycStep(merged, false);
+    });
+  }
+
+  function doLogout() {
+    stopKycCamera();
+    saveDraftNow();
+    if (FS) FS.clearSessionOnly();
+    else {
+      try { sessionStorage.removeItem('ig_session'); } catch (err) {}
+    }
+    session = null;
+    document.dispatchEvent(new CustomEvent('ig:navigate-step', { detail: { step: 'role', fromPop: false } }));
+  }
+  ['biz-logout', 'kyc-logout', 'card-logout'].forEach(function (id) {
+    var btn = $(id);
+    if (btn) btn.addEventListener('click', doLogout);
   });
 
   // Partner is not ready to work yet: show the guidance screen instead of the onboarding card.
@@ -1205,7 +1546,8 @@
     if (btn.getAttribute('data-wired')) return;
     btn.setAttribute('data-wired', '1');
     btn.addEventListener('click', function () {
-      try { sessionStorage.removeItem('ig_session'); } catch (err) {}
+      if (FS) FS.clearSessionOnly();
+      else try { sessionStorage.removeItem('ig_session'); } catch (err) {}
       window.location.href = 'index.html';
     });
   });
