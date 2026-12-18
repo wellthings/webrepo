@@ -512,7 +512,6 @@
       if (urls.profile_photo) body.profile_photo_url = urls.profile_photo;
       if (urls.banner) body.banner_url = urls.banner;
 
-      var isLocalTest = String(session.uuid || '').indexOf('test_') === 0;
       var ageCheck = calculateAge(body.date_of_birth);
       if (ageCheck === null || ageCheck < 18) {
         submitting = false;
@@ -520,40 +519,6 @@
         el.error.hidden = false;
         el.save.textContent = 'Submit & Continue to Verification';
         refresh();
-        return;
-      }
-
-      // Partner readiness gate: if toolbox or knowledge checkbox is unchecked, persist cooldown restriction immediately.
-      if (role === 'partner' && (!body.has_tools || !body.knows_work_completely) && !isLocalTest) {
-        fetch(API + '/users/' + session.uuid + '/profile-setup', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.accessToken },
-          body: JSON.stringify(body)
-        }).then(function (r) {
-          return r.json().catch(function () { return {}; }).then(function (d) {
-            if (!r.ok) throw new Error(d.message || 'Could not verify readiness.');
-            return d;
-          });
-        }).then(function () {
-          submitting = false;
-          el.save.textContent = 'Submit & Continue to Verification';
-          refresh();
-          showNotReady();
-        }).catch(function (err) {
-          submitting = false;
-          el.error.textContent = err.message;
-          el.error.hidden = false;
-          el.save.textContent = 'Submit & Continue to Verification';
-          refresh();
-        });
-        return;
-      }
-
-      if (role === 'partner' && (!body.has_tools || !body.knows_work_completely) && isLocalTest) {
-        submitting = false;
-        el.save.textContent = 'Submit & Continue to Verification';
-        refresh();
-        showNotReady();
         return;
       }
 
