@@ -968,6 +968,7 @@
       var cont = $('kyc-continue-btn');
       var reqBtn = $('kyc-request-btn');
       var sparkles = $('kyc-welcome-sparkles');
+      var waitingVideo = $('kyc-waiting-video');
       if (!box) return;
       if (!rec) {
         box.hidden = true;
@@ -983,38 +984,68 @@
 
       var st = rec.status || 'pending';
       kycCurrentStatus = st;
-      if (st !== 'approved') {
+      if (st === 'pending' || st === 'rejected') {
         var docsGrid = document.querySelector('.kyc-docs-grid');
         var overview = document.querySelector('.kyc-overview-box');
         var kycHead = document.querySelector('.kyc-step-head');
-        if (docsGrid) docsGrid.hidden = false;
-        if (overview) overview.hidden = false;
-        if (kycHead) kycHead.hidden = false;
-        box.hidden = true;
+        var isPending = st === 'pending';
+        if (docsGrid) docsGrid.hidden = isPending;
+        if (overview) overview.hidden = isPending;
+        if (kycHead) kycHead.hidden = isPending;
+        box.hidden = !isPending && st !== 'rejected';
         if (cont) cont.hidden = true;
         if (sparkles) sparkles.hidden = true;
+        if (waitingVideo) {
+          waitingVideo.hidden = !isPending;
+          if (isPending) {
+            var pendingPlay = waitingVideo.play();
+            if (pendingPlay && pendingPlay.catch) pendingPlay.catch(function () {});
+          } else {
+            waitingVideo.pause();
+            waitingVideo.currentTime = 0;
+          }
+        }
         var statusText = $('kyc-status-text');
         if (statusText) statusText.textContent = '';
         var pill = $('kyc-status-pill');
         if (pill) pill.textContent = st === 'rejected' ? 'Resubmission Needed' : 'Awaiting Admin Approval';
-        if (reqBtn) reqBtn.hidden = true;
+        if (reqBtn) reqBtn.hidden = isPending;
+        if (box.hidden) return;
+        box.className = 'kyc-status-card ' + st;
+        if (pill) {
+          pill.className = 'kyc-status-pill ' + st;
+          pill.textContent = isPending ? 'Awaiting Admin Approval' : 'Resubmission Needed';
+        }
+        if (txt && st === 'pending') {
+          txt.textContent = 'YOUR PROFILE IS UNDER PROCESS. PLEASE WAIT WHILE WE VERIFY YOUR DETAILS.';
+          txt.className = 'kyc-waiting-message';
+        } else if (txt) {
+          txt.className = '';
+          txt.textContent = 'Aapka verification reject hua hai' + (rec.rejection_reason ? (': ' + rec.rejection_reason) : '.') + ' Kripya clear photos dobara upload karke Submit for Verification karein.';
+        }
         return;
       }
       var docsGrid = document.querySelector('.kyc-docs-grid');
       var overview = document.querySelector('.kyc-overview-box');
       var kycHead = document.querySelector('.kyc-step-head');
-      if (docsGrid) docsGrid.hidden = approval;
-      if (overview) overview.hidden = approval;
-      if (kycHead) kycHead.hidden = approval;
+      if (docsGrid) docsGrid.hidden = true;
+      if (overview) overview.hidden = true;
+      if (kycHead) kycHead.hidden = true;
       if (reqBtn) reqBtn.hidden = true;
       box.hidden = false;
       box.className = 'kyc-status-card ' + st;
+      if (waitingVideo) {
+        waitingVideo.hidden = true;
+        waitingVideo.pause();
+        waitingVideo.currentTime = 0;
+      }
       if (pill) {
         pill.className = 'kyc-status-pill ' + st;
         pill.textContent = st === 'approved' ? 'Approved' : st === 'rejected' ? 'Rejected' : 'Pending Verification';
       }
 
       if (st === 'approved') {
+        if (txt) txt.className = '';
         if (txt) {
           var displayName = (kycCardData && (kycCardData.business_name || kycCardData.full_name)) || rec.business_name || rec.full_name || 'Dost';
           txt.textContent = '';
@@ -1054,6 +1085,7 @@
         if (reqBtn) reqBtn.textContent = 'Submitted & Approved';
       } else if (st === 'rejected') {
         if (sparkles) sparkles.hidden = true;
+        if (txt) txt.className = '';
         if (txt) txt.textContent = 'Aapka verification reject hua hai' + (rec.rejection_reason ? (': ' + rec.rejection_reason) : '.') + ' Kripya clear photos dobara upload karke Submit for Verification karein.';
         if (cont) cont.hidden = true;
         if (reqBtn) reqBtn.textContent = 'Resubmit for Verification';
