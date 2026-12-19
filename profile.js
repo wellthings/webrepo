@@ -991,12 +991,23 @@
       }
 
       if (st === 'approved') {
-        var displayName = (kycCardData && (kycCardData.business_name || kycCardData.full_name)) || rec.business_name || rec.full_name || 'Dost';
-        var greeting = 'CONGRATULATIONS ' + displayName.toUpperCase() + ', INTERAGOOD MEIN AAPKA SWAGAT HAI! AB AAP INTERAGOOD FAMILY KA HISSA HAIN. TO CHALO SAATH MILKAR KAAM KARTE HAIN AUR APNI ALAG BHAROSE KI PAHCHAAN BANATE HAIN.';
         if (txt) {
-          txt.textContent = greeting + ' AB AAP ONBOARDING AUR PAYMENT COMPLETE KARKE DASHBOARD KHOL SAKTE HAIN.';
-          txt.style.fontWeight = '800';
-          txt.style.textTransform = 'uppercase';
+          var displayName = (kycCardData && (kycCardData.business_name || kycCardData.full_name)) || rec.business_name || rec.full_name || 'Dost';
+          txt.textContent = '';
+          var title = document.createElement('div');
+          title.className = 'kyc-welcome-title';
+          title.textContent = 'CONGRATULATIONS!';
+          var message = document.createElement('div');
+          message.className = 'kyc-welcome-message';
+          var dear = document.createElement('span');
+          dear.textContent = 'DEAR ';
+          var name = document.createElement('span');
+          name.className = 'kyc-welcome-name';
+          name.textContent = displayName.toUpperCase();
+          var rest = document.createElement('span');
+          rest.textContent = ', INTERAGOOD MEIN AAPKA SWAGAT HAI. AB AAP INTERAGOOD FAMILY KA HISSA HAIN. TO CHALO SAATH MILKAR KAAM KARTE HAIN AUR APNI ALAG BHAROSE KI PAHCHAAN BANATE HAIN. AB AAP CONTINUE KARKE AAGE JAA SAKTE HAIN.';
+          message.appendChild(dear); message.appendChild(name); message.appendChild(rest);
+          txt.appendChild(title); txt.appendChild(message);
         }
         if (sparkles) sparkles.hidden = false;
         if (session) {

@@ -1372,7 +1372,16 @@
       var cap = el('div', 'ad-kyc-doc-cap');
       cap.appendChild(el('span', '', docPair[0]));
       docsGrid.appendChild(box);
-      cap.appendChild(el('span', 'ad-when', docPair[1] ? 'Zoom' : '-'));
+      if (docPair[1]) {
+        var dl = document.createElement('a');
+        dl.className = 'ad-kyc-download';
+        dl.href = docPair[1];
+        dl.download = (docPair[0].toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + (rec.full_name || 'applicant').toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.jpg');
+        dl.title = 'Download image';
+        dl.setAttribute('aria-label', 'Download ' + docPair[0]);
+        dl.textContent = '⬇';
+        cap.appendChild(dl);
+      } else cap.appendChild(el('span', 'ad-when', '-'));
       box.appendChild(cap);
     });
     detailsBox.appendChild(docsGrid);
@@ -1388,14 +1397,30 @@
     // Approve / Reject actions
     var actions = el('div', 'ad-kyc-actions');
 
+    var refRow = el('div', 'ad-kyc-ref-row');
+    var refLabel = el('label', 'ad-kyc-ref-label', 'Reference Number (required to approve)');
+    var refInput = document.createElement('input');
+    refInput.type = 'text';
+    refInput.className = 'ad-kyc-ref-input';
+    refInput.placeholder = 'Enter reference number';
+    refInput.value = rec.reference_number || '';
+    refInput.id = 'kyc-ref-' + String(rec.id || '').replace(/[^a-zA-Z0-9_-]/g, '');
+    refLabel.htmlFor = refInput.id;
+    refRow.appendChild(refLabel);
+    refRow.appendChild(refInput);
+    actions.appendChild(refRow);
+
     var decRow = el('div', 'ad-kyc-decision-row');
     var appBtn = el('button', 'ad-btn-approve', 'Approve & Save Profile');
     appBtn.type = 'button';
+    appBtn.disabled = !refInput.value.trim();
     var rejBtn = el('button', 'ad-btn-reject', st === 'rejected' ? 'Restore to Request' : 'Reject');
     rejBtn.type = 'button';
     decRow.appendChild(appBtn);
     decRow.appendChild(rejBtn);
     actions.appendChild(decRow);
+
+    refInput.addEventListener('input', function () { appBtn.disabled = !refInput.value.trim(); });
 
     var rejBox = el('div', 'ad-reject-box');
     rejBox.hidden = true;
@@ -1412,11 +1437,11 @@
     actions.appendChild(rejBox);
 
     appBtn.addEventListener('click', function () {
-      if (!window.IGKycStore) return;
+      if (!window.IGKycStore || !refInput.value.trim()) return;
       appBtn.disabled = true;
       rejBtn.disabled = true;
       appBtn.textContent = 'Approving & Saving...';
-      window.IGKycStore.decide(rec.id, 'approved', '', token, '')
+      window.IGKycStore.decide(rec.id, 'approved', '', token, refInput.value.trim())
         .then(function () {
           delete expandedKycIds[rec.id];
           say('Approved! Profile save ho gaya hai aur welcome greeting bhej di gayi hai.');
