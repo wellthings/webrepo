@@ -878,7 +878,7 @@
     function updateKycSubmitState() {
       var btn = $('kyc-request-btn');
       if (!btn) return;
-      var needsToolbox = (kycCardData && kycCardData.partner_type) === 'carigar';
+      var needsToolbox = !!(kycCardData && (kycCardData.partner_type === 'carigar' || (kycCardData.partner_type === 'helper' && kycCardData.has_tools === true)));
       var ready = !!(kycDocs.front && kycDocs.back && kycDocs.selfie && (!needsToolbox || kycDocs.toolbox)) &&
         !kycBusy.front && !kycBusy.back && !kycBusy.selfie && !kycBusy.toolbox && !kycBusy.submit;
       btn.disabled = !ready;
@@ -925,8 +925,17 @@
         ['Mobile', '+91 ' + (c.phone || (session && session.phone) || '-')]
       ];
       if (r === 'partner' || r === 'supplier') items.push(['Category', c.category_name || '-']);
-      if (r === 'partner' || r === 'architect') items.push(['Level', skillMap[String(c.skill_level || '').toLowerCase()] || 'Intermediate']);
-      if (r === 'partner') items.push(['Work Mode', c.has_team ? ('Team (' + (c.team_members_count || '-') + ' members)') : 'Solo']);
+      if (r === 'partner' && c.partner_type === 'carigar') items.push(['Skill Level', skillMap[String(c.skill_level || '').toLowerCase()] || 'Intermediate']);
+      if (r === 'partner' && c.partner_type === 'helper') {
+        items.push(['Toolbox', typeof c.has_tools === 'boolean' ? (c.has_tools ? 'Yes' : 'No') : '-']);
+        items.push(['Experience', (c.experience_years === 0 || c.experience_years) ? (c.experience_years + ' years') : '-']);
+      }
+      if (r === 'partner' && c.partner_type === 'carigar') {
+        items.push(['Work Mode', c.has_team ? ('Team (' + (c.team_members_count || '-') + ' members)') : 'Solo']);
+        items.push(['Toolbox', typeof c.has_tools === 'boolean' ? (c.has_tools ? 'Yes' : 'No') : '-']);
+        items.push(['Work Knowledge', typeof c.knows_work_completely === 'boolean' ? (c.knows_work_completely ? 'Yes' : 'No') : '-']);
+        items.push(['Experience', (c.experience_years === 0 || c.experience_years) ? (c.experience_years + ' years') : '-']);
+      }
       if (r === 'architect') {
         items.push(['Experience', (c.experience_years === 0 || c.experience_years) ? (c.experience_years + ' years') : '-']);
         items.push(['Courses', c.courses_completed || c.education || '-']);
@@ -1266,7 +1275,8 @@
       var reqBtn = $('kyc-request-btn');
       if (reqBtn) {
         reqBtn.addEventListener('click', function () {
-          if (!kycDocs.front || !kycDocs.back || !kycDocs.selfie || ((kycCardData && kycCardData.partner_type) === 'carigar' && !kycDocs.toolbox) || !window.IGKycStore) return;
+          var needsToolbox = !!(kycCardData && (kycCardData.partner_type === 'carigar' || (kycCardData.partner_type === 'helper' && kycCardData.has_tools === true)));
+          if (!kycDocs.front || !kycDocs.back || !kycDocs.selfie || (needsToolbox && !kycDocs.toolbox) || !window.IGKycStore) return;
           var errEl = $('kyc-error');
           if (errEl) errEl.hidden = true;
           kycBusy.submit = true;
@@ -1381,7 +1391,8 @@
       kycCardData = FS ? FS.mergeProfile(saved && saved.profile, card || session.profile || {}) : (card || session.profile || {});
       role = kycCardData.role || role || session.role || 'partner';
       var toolboxCard = $('kyc-card-toolbox');
-      if (toolboxCard) toolboxCard.hidden = kycCardData.partner_type !== 'carigar';
+      var needsToolbox = kycCardData.partner_type === 'carigar' || (kycCardData.partner_type === 'helper' && kycCardData.has_tools === true);
+      if (toolboxCard) toolboxCard.hidden = !needsToolbox;
       wireKycStepOnce();
 
       if (saved && saved.kycDocs) {

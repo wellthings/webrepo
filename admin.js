@@ -1190,6 +1190,12 @@
         business_name: r.business_name || '',
         category_name: r.category_name || '',
         skill_level: r.skill_level || 'intermediate',
+        partner_type: r.partner_type || '',
+        experience_years: r.experience_years != null ? r.experience_years : null,
+        has_team: !!r.has_team,
+        team_members_count: r.team_members_count || 0,
+        has_tools: !!r.has_tools,
+        knows_work_completely: !!r.knows_work_completely,
         address: r.address || '',
         city: r.city || '',
         state: r.state || '',
@@ -1308,6 +1314,8 @@
     if (rec.role === 'architect') grid.appendChild(line('Level', rec.skill_level || 'intermediate'));
     if (rec.role === 'partner') {
       grid.appendChild(line('Work Mode', rec.has_team ? ('Team (' + (rec.team_members_count || '-') + ' members)') : 'Solo'));
+      grid.appendChild(line('Toolbox', rec.has_tools ? 'Yes' : 'No'));
+      if (rec.partner_type === 'carigar') grid.appendChild(line('Work Knowledge', rec.knows_work_completely ? 'Yes' : 'No'));
     }
     if (rec.role === 'partner' || rec.role === 'architect') {
       grid.appendChild(line('Experience', (rec.experience_years === 0 || rec.experience_years) ? (rec.experience_years + ' years') : '-'));
