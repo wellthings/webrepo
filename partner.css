@@ -237,11 +237,8 @@ body.pp.si-logging-in .pp-wrap > section:not(#step-si-login) { display: none; }
 .kyc-status-card.pending { border-color: #f59e0b; background: #fffbeb; }
 .kyc-status-card.approved { border-color: #16a34a; background: #f0fdf4; }
 .kyc-status-card.rejected { border-color: #dc2626; background: #fef2f2; }
-.kyc-waiting-video { display:block; width:min(100%, 720px); max-height:min(55vh, 420px); margin:0 auto; object-fit:contain; background:transparent; }
-.kyc-waiting-video[hidden] { display:none; }
-.kyc-waiting-screen { min-height: min(70vh, 620px); align-content:center; justify-items:center; gap:10px; padding:10px 0; background:transparent !important; border:0 !important; box-shadow:none !important; }
+.kyc-waiting-screen { min-height:0; align-content:center; justify-items:center; gap:10px; padding:10px 0; background:transparent !important; border:0 !important; box-shadow:none !important; }
 .kyc-waiting-screen .kyc-status-head { display:none; }
-.kyc-waiting-video { width:100%; max-width:900px; height:min(68vh, 620px); max-height:620px; }
 .kyc-waiting-message { width:100%; min-height:42px; display:flex; align-items:center; justify-content:center; text-align:center; font-weight:900; letter-spacing:.035em; animation:kyc-waiting-blink 1.2s steps(2,start) infinite; }
 @keyframes kyc-waiting-blink { 50% { opacity:.35; } }
 .kyc-status-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }

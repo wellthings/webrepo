@@ -968,7 +968,6 @@
       var cont = $('kyc-continue-btn');
       var reqBtn = $('kyc-request-btn');
       var sparkles = $('kyc-welcome-sparkles');
-      var waitingVideo = $('kyc-waiting-video');
       if (!box) return;
       if (!rec) {
         box.hidden = true;
@@ -995,16 +994,6 @@
         box.hidden = !isPending && st !== 'rejected';
         if (cont) cont.hidden = true;
         if (sparkles) sparkles.hidden = true;
-        if (waitingVideo) {
-          waitingVideo.hidden = !isPending;
-          if (isPending) {
-            var pendingPlay = waitingVideo.play();
-            if (pendingPlay && pendingPlay.catch) pendingPlay.catch(function () {});
-          } else {
-            waitingVideo.pause();
-            waitingVideo.currentTime = 0;
-          }
-        }
         var statusText = $('kyc-status-text');
         if (statusText) statusText.textContent = '';
         var pill = $('kyc-status-pill');
@@ -1048,11 +1037,6 @@
       if (reqBtn) reqBtn.hidden = true;
       box.hidden = false;
       box.className = 'kyc-status-card ' + st;
-      if (waitingVideo) {
-        waitingVideo.hidden = true;
-        waitingVideo.pause();
-        waitingVideo.currentTime = 0;
-      }
       if (pill) {
         pill.className = 'kyc-status-pill ' + st;
         pill.textContent = st === 'approved' ? 'Approved' : st === 'rejected' ? 'Rejected' : 'Pending Verification';
