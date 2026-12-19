@@ -925,6 +925,7 @@
         ['Mobile', '+91 ' + (c.phone || (session && session.phone) || '-')]
       ];
       if (r === 'partner' || r === 'supplier') items.push(['Category', c.category_name || '-']);
+      if (r === 'partner') items.push(['Partner Type', c.partner_type === 'carigar' ? 'Carigar' : c.partner_type === 'helper' ? 'Helper' : '-']);
       if (r === 'partner' && c.partner_type === 'carigar') items.push(['Skill Level', skillMap[String(c.skill_level || '').toLowerCase()] || 'Intermediate']);
       if (r === 'partner' && c.partner_type === 'helper') {
         items.push(['Toolbox', typeof c.has_tools === 'boolean' ? (c.has_tools ? 'Yes' : 'No') : '-']);
@@ -966,6 +967,7 @@
       var txt = $('kyc-status-text');
       var cont = $('kyc-continue-btn');
       var reqBtn = $('kyc-request-btn');
+      var sparkles = $('kyc-welcome-sparkles');
       if (!box) return;
       if (!rec) {
         box.hidden = true;
@@ -989,11 +991,14 @@
       }
 
       if (st === 'approved') {
-        var refText = rec.reference_number ? (' (Ref: ' + rec.reference_number + ')') : '';
+        var displayName = (kycCardData && (kycCardData.business_name || kycCardData.full_name)) || rec.business_name || rec.full_name || 'Dost';
+        var greeting = 'CONGRATULATIONS ' + displayName.toUpperCase() + ', INTERAGOOD MEIN AAPKA SWAGAT HAI! AB AAP INTERAGOOD FAMILY KA HISSA HAIN. TO CHALO SAATH MILKAR KAAM KARTE HAIN AUR APNI ALAG BHAROSE KI PAHCHAAN BANATE HAIN.';
         if (txt) {
-          txt.textContent = rec.notification_message ||
-            ('Badhai ho! Aapke documents verify aur approve ho gaye hain!' + refText + ' Ab aap Pay karke apna Dashboard khol sakte hain.');
+          txt.textContent = greeting + ' AB AAP ONBOARDING AUR PAYMENT COMPLETE KARKE DASHBOARD KHOL SAKTE HAIN.';
+          txt.style.fontWeight = '800';
+          txt.style.textTransform = 'uppercase';
         }
+        if (sparkles) sparkles.hidden = false;
         if (session) {
           try {
             session.profile = Object.assign({}, session.profile || {}, kycCardData || {}, rec, {
@@ -1013,10 +1018,12 @@
         if (cont) cont.hidden = false;
         if (reqBtn) reqBtn.textContent = 'Submitted & Approved';
       } else if (st === 'rejected') {
+        if (sparkles) sparkles.hidden = true;
         if (txt) txt.textContent = 'Aapka verification reject hua hai' + (rec.rejection_reason ? (': ' + rec.rejection_reason) : '.') + ' Kripya clear photos dobara upload karke Submit for Verification karein.';
         if (cont) cont.hidden = true;
         if (reqBtn) reqBtn.textContent = 'Resubmit for Verification';
       } else {
+        if (sparkles) sparkles.hidden = true;
         if (txt) {
           txt.textContent = 'Aapke documents verification queue (#' + (rec.queue_no || '-') + ') me submit ho gaye hain. Admin ke approve karte hi aapko yahin Continue & Pay button mil jaayega.';
         }

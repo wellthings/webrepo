@@ -1385,22 +1385,8 @@
       extendBtn.textContent = next ? 'Less Details ▲' : 'Extend Details ▼';
     });
 
-    // Actions: Reference Number + Approve / Reject (no video call)
+    // Approve / Reject actions
     var actions = el('div', 'ad-kyc-actions');
-
-    var refRow = el('div', 'ad-kyc-ref-row');
-    var refLabel = el('label', 'ad-kyc-ref-label', 'Reference Number');
-    var refInput = document.createElement('input');
-    refInput.type = 'text';
-    refInput.className = 'ad-kyc-ref-input';
-    refInput.placeholder = 'Enter reference number (saved in profile on approve)...';
-    refInput.value = rec.reference_number || '';
-    var refInputId = 'kyc-ref-' + String(rec.id || '').replace(/[^a-zA-Z0-9_-]/g, '');
-    refInput.id = refInputId;
-    refLabel.htmlFor = refInputId;
-    refRow.appendChild(refLabel);
-    refRow.appendChild(refInput);
-    actions.appendChild(refRow);
 
     var decRow = el('div', 'ad-kyc-decision-row');
     var appBtn = el('button', 'ad-btn-approve', 'Approve & Save Profile');
@@ -1427,14 +1413,13 @@
 
     appBtn.addEventListener('click', function () {
       if (!window.IGKycStore) return;
-      var refNo = (refInput.value || '').trim();
       appBtn.disabled = true;
       rejBtn.disabled = true;
       appBtn.textContent = 'Approving & Saving...';
-      window.IGKycStore.decide(rec.id, 'approved', '', token, refNo)
+      window.IGKycStore.decide(rec.id, 'approved', '', token, '')
         .then(function () {
           delete expandedKycIds[rec.id];
-          say('Approved! Profile save ho gaya hai' + (refNo ? ' (Ref: ' + refNo + ')' : '') + ' aur Partner/User ko notification chali gayi hai.');
+          say('Approved! Profile save ho gaya hai aur welcome greeting bhej di gayi hai.');
           load('verification');
           refreshDrawerCounts();
         })
