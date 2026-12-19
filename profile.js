@@ -865,6 +865,10 @@
     var kycWired = false;
     var kycUnsub = null;
 
+    function partnerNeedsToolbox(card) {
+      return !!(card && card.has_tools === true);
+    }
+
     function stopKycCamera() {
       if (kycStream) {
         try { kycStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
@@ -878,7 +882,7 @@
     function updateKycSubmitState() {
       var btn = $('kyc-request-btn');
       if (!btn) return;
-      var needsToolbox = !!(kycCardData && (kycCardData.partner_type === 'carigar' || (kycCardData.partner_type === 'helper' && kycCardData.has_tools === true)));
+      var needsToolbox = partnerNeedsToolbox(kycCardData);
       var ready = !!(kycDocs.front && kycDocs.back && kycDocs.selfie && (!needsToolbox || kycDocs.toolbox)) &&
         !kycBusy.front && !kycBusy.back && !kycBusy.selfie && !kycBusy.toolbox && !kycBusy.submit;
       btn.disabled = !ready;
@@ -1355,7 +1359,7 @@
       var reqBtn = $('kyc-request-btn');
       if (reqBtn) {
         reqBtn.addEventListener('click', function () {
-          var needsToolbox = !!(kycCardData && (kycCardData.partner_type === 'carigar' || (kycCardData.partner_type === 'helper' && kycCardData.has_tools === true)));
+          var needsToolbox = partnerNeedsToolbox(kycCardData);
           if (!kycDocs.front || !kycDocs.back || !kycDocs.selfie || (needsToolbox && !kycDocs.toolbox) || !window.IGKycStore) return;
           var errEl = $('kyc-error');
           if (errEl) errEl.hidden = true;
@@ -1469,7 +1473,7 @@
       kycCardData = FS ? FS.mergeProfile(saved && saved.profile, card || session.profile || {}) : (card || session.profile || {});
       role = kycCardData.role || role || session.role || 'partner';
       var toolboxCard = $('kyc-card-toolbox');
-      var needsToolbox = kycCardData.partner_type === 'carigar' || (kycCardData.partner_type === 'helper' && kycCardData.has_tools === true);
+      var needsToolbox = partnerNeedsToolbox(kycCardData);
       if (toolboxCard) toolboxCard.hidden = !needsToolbox;
       wireKycStepOnce();
 
