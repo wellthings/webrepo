@@ -13,7 +13,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Interagood">
   <link rel="stylesheet" href="style.css?v=20261106-g">
-  <link rel="stylesheet" href="partner.css?v=20261219e">
+  <link rel="stylesheet" href="partner.css?v=20261219g">
 </head>
 <body class="pp">
   <header class="pp-header">
@@ -190,14 +190,6 @@
         </form>
       </section>
 
-      <section id="step-processing" class="pp-processing" hidden aria-live="polite" aria-labelledby="processing-title">
-        <div class="processing-animation" aria-hidden="true">
-          <div class="processing-orbit"></div>
-          <div class="processing-core"><span class="processing-hand processing-hand-left">☞</span><span class="processing-hand processing-hand-right">☜</span><span class="processing-heart">♥</span></div>
-        </div>
-        <h2 id="processing-page-title">YOUR PROFILE UNDER PROCESS PLEASE WAIT</h2>
-      </section>
-
       <section id="step-kyc" class="signup-card" hidden aria-labelledby="kyc-step-title">
         <div class="signup-head kyc-step-head">
           <div>
@@ -288,14 +280,6 @@
           </div>
         </div>
 
-        <div id="kyc-processing" class="pp-processing kyc-processing" hidden role="status" aria-live="polite" aria-labelledby="kyc-processing-title">
-          <div class="processing-animation" aria-hidden="true">
-            <div class="processing-orbit"></div>
-            <div class="processing-core"><span class="processing-hand processing-hand-left">☞</span><span class="processing-hand processing-hand-right">☜</span><span class="processing-heart">♥</span></div>
-          </div>
-          <h2 id="kyc-processing-title">YOUR PROFILE UNDER PROCESS PLEASE WAIT</h2>
-        </div>
-
         <button type="button" class="btn create-btn" id="kyc-request-btn" disabled>Submit for Verification</button>
         <p class="form-error" id="kyc-error" role="alert" hidden></p>
 
@@ -308,6 +292,13 @@
           <div class="kyc-welcome-sparkles" id="kyc-welcome-sparkles" hidden aria-hidden="true"><span>✦</span><span>✧</span><span>✨</span><span>✦</span><span>✧</span><span>✨</span></div>
           <button type="button" class="btn create-btn" id="kyc-continue-btn" hidden>Continue to Onboarding &amp; Payment</button>
         </div>
+      </section>
+
+      <section id="step-processing" class="pp-processing" hidden role="status" aria-live="polite" aria-labelledby="processing-title">
+        <video id="processing-video" class="processing-video" autoplay muted loop playsinline aria-hidden="true">
+          <source src="assets/interagood-partner-program.webm" type="video/webm">
+        </video>
+        <h2 id="processing-title">YOUR PROFILE UNDER PROCESS PLEASE WAIT</h2>
       </section>
 
 
@@ -398,7 +389,7 @@
   <script src="kyc-store.js?v=20261218a"></script>
   <script src="flow-state.js?v=20261219a"></script>
   <script src="partner.js?v=20261219a"></script>
-  <script src="profile.js?v=20261219f"></script>
+  <script src="profile.js?v=20261219g"></script>
   <script src="user-login.js?v=20261218c"></script>
   <script src="pwa.js?v=20261207a"></script>
 </body>

@@ -968,7 +968,6 @@
       var cont = $('kyc-continue-btn');
       var reqBtn = $('kyc-request-btn');
       var sparkles = $('kyc-welcome-sparkles');
-      var processing = $('kyc-processing');
       if (!box) return;
       if (!rec) {
         box.hidden = true;
@@ -984,7 +983,6 @@
 
       var st = rec.status || 'pending';
       kycCurrentStatus = st;
-      if (processing) processing.hidden = false;
       if (st !== 'approved') {
         var docsGrid = document.querySelector('.kyc-docs-grid');
         var overview = document.querySelector('.kyc-overview-box');
@@ -1459,13 +1457,11 @@
       }
 
       renderKycOverview(kycCardData);
-      var processing = $('kyc-processing');
       var approval = kycCurrentStatus === 'approved' || kycCardData.kyc_status === 'approved';
       var docsGrid = document.querySelector('.kyc-docs-grid');
       var overview = document.querySelector('.kyc-overview-box');
       var kycHead = document.querySelector('.kyc-step-head');
       var reqBtn = $('kyc-request-btn');
-      if (processing) processing.hidden = false;
       if (docsGrid) docsGrid.hidden = true;
       if (overview) overview.hidden = true;
       if (kycHead) kycHead.hidden = true;
@@ -1497,8 +1493,15 @@
       }
       var page = $('step-processing');
       if (!page) { showKycStep(profile, fromPop); return; }
-      page.hidden = true;
-      showKycStep(profile, fromPop);
+      page.hidden = false;
+      var loaderVideo = $('processing-video');
+      if (loaderVideo) {
+        loaderVideo.currentTime = 0;
+        var playResult = loaderVideo.play();
+        if (playResult && playResult.catch) playResult.catch(function () {});
+      }
+      page.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      showKycStep(profile, true);
     }
 
     document.addEventListener('ig:show-kyc', function (ev) {

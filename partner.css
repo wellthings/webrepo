@@ -257,6 +257,7 @@ body.pp.si-logging-in .pp-wrap > section:not(#step-si-login) { display: none; }
 .pp-processing[hidden] { display:none; }
 .kyc-processing { min-height: min(62vh, 560px); }
 .processing-animation { width:240px; height:240px; position:relative; display:grid; place-items:center; }
+.processing-video { width:min(100%, 720px); height:min(55vh, 405px); object-fit:contain; display:block; background:transparent; }
 .processing-orbit { position:absolute; inset:18px; border:2px solid rgba(255,153,0,.25); border-top-color:#ff9b00; border-right-color:#ff6a00; border-radius:50%; animation:processing-spin 2.2s linear infinite; box-shadow:0 0 20px rgba(255,125,0,.16); }
 .processing-core { width:148px; height:148px; border-radius:50%; display:flex; justify-content:center; align-items:center; position:relative; overflow:hidden; background:linear-gradient(145deg,#ff9700,#ff4d26); color:#fff; box-shadow:0 0 38px rgba(255,102,0,.36), inset 0 0 0 1px rgba(255,255,255,.28); animation:processing-pulse 1.8s ease-in-out infinite; }
 .processing-hand { position:absolute; font-size:2.55rem; line-height:1; filter:drop-shadow(0 2px 2px rgba(120,35,0,.14)); }
