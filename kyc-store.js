@@ -197,12 +197,15 @@
       status: status,
       rejection_reason: status === 'rejected' ? (reason || '') : '',
       reference_number: status === 'approved' ? (referenceNumber || '') : undefined,
-      order_assign: status === 'approved' ? orderAssign === true : undefined,
       reviewed_at: new Date().toISOString()
     };
     if (!API || !adminToken || String(id).indexOf('kyc_test_') === 0) {
       var list = readAllLocal();
       var item = list.find(function (x) { return x && x.id === id; });
+      if (status === 'approved' || status === 'rejected') {
+        writeAllLocal(list.filter(function (x) { return x && x.id !== id; }));
+        return Promise.resolve({ success: true, removed: true, id: id, data: item || patch });
+      }
       if (item) {
         Object.assign(item, patch);
         writeAllLocal(list);
@@ -219,6 +222,10 @@
       })
     }, adminToken).then(function (d) {
       var row = d.data || d.verification || d;
+      if (d.removed) {
+        writeAllLocal(readAllLocal().filter(function (x) { return x && x.id !== id; }));
+        return row;
+      }
       if (row && typeof row === 'object' && row.id) {
         upsertLocal(row);
         return row;

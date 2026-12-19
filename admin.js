@@ -967,6 +967,8 @@
     grid.appendChild(line('Aadhaar Full Name', u.full_name || '-'));
     grid.appendChild(line('Username & Mobile', '@' + (u.username || '-') + ' · +91 ' + (u.phone || '-')));
     grid.appendChild(line('Category / Skill', (u.category_name || '-') + ' · ' + (u.skill_level || 'intermediate')));
+    if (u.role === 'partner') grid.appendChild(line('Partner Type / Toolbox', (u.partner_type || '-') + ' · ' + (u.has_tools ? 'Yes' : 'No')));
+    grid.appendChild(line('Order Assign', u.order_assign ? 'True' : 'False'));
     grid.appendChild(line('City / Address', [u.city, u.state].filter(Boolean).join(', ') || u.address || '-'));
     card.appendChild(grid);
 
@@ -1539,7 +1541,7 @@
         window.IGKycStore.decide(rec.id, 'rejected', reason, token)
           .then(function () {
             delete expandedKycIds[rec.id];
-            say('Rejected! Record Verification -> Reject section me move ho gaya hai.');
+            say('Rejected request and its verification photos permanently deleted.');
             load('verification', true);
             refreshDrawerCounts();
           })
