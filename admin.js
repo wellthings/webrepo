@@ -1493,13 +1493,11 @@
     if (st === 'rejected') {
       removeBtn.addEventListener('click', function () {
         if (!window.IGKycStore || !window.IGKycStore.removeRejected) return;
-        if (!window.confirm('Remove this rejected request and permanently delete its uploaded verification photos?')) return;
         removeBtn.disabled = true;
         removeBtn.textContent = 'Removing...';
         window.IGKycStore.removeRejected(rec.id, token)
           .then(function () {
             delete expandedKycIds[rec.id];
-            say('Rejected request and uploaded verification photos removed.');
             load('verification', true);
             refreshDrawerCounts();
           })
