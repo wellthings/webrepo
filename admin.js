@@ -1446,6 +1446,12 @@
     rejBtn.type = 'button';
     decRow.appendChild(appBtn);
     decRow.appendChild(rejBtn);
+    var removeBtn = null;
+    if (st === 'rejected') {
+      removeBtn = el('button', 'ad-btn-remove-kyc', 'Remove Record');
+      removeBtn.type = 'button';
+      decRow.appendChild(removeBtn);
+    }
     actions.appendChild(decRow);
 
     refInput.addEventListener('input', function () { appBtn.disabled = !refInput.value.trim(); });
@@ -1485,6 +1491,24 @@
     });
 
     if (st === 'rejected') {
+      removeBtn.addEventListener('click', function () {
+        if (!window.IGKycStore || !window.IGKycStore.removeRejected) return;
+        if (!window.confirm('Remove this rejected request and permanently delete its uploaded verification photos?')) return;
+        removeBtn.disabled = true;
+        removeBtn.textContent = 'Removing...';
+        window.IGKycStore.removeRejected(rec.id, token)
+          .then(function () {
+            delete expandedKycIds[rec.id];
+            say('Rejected request and uploaded verification photos removed.');
+            load('verification', true);
+            refreshDrawerCounts();
+          })
+          .catch(function (err) {
+            removeBtn.disabled = false;
+            removeBtn.textContent = 'Remove Record';
+            say((err && err.message) || 'Could not remove rejected request.', true);
+          });
+      });
       rejBtn.addEventListener('click', function () {
         if (!window.IGKycStore) return;
         rejBtn.disabled = true;

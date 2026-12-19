@@ -233,6 +233,22 @@
     });
   }
 
+  function removeRejected(id, adminToken) {
+    function removeLocal() {
+      var remaining = readAllLocal().filter(function (item) { return item && item.id !== id; });
+      writeAllLocal(remaining);
+    }
+    if (!API || !adminToken || String(id).indexOf('kyc_test_') === 0) {
+      removeLocal();
+      return Promise.resolve({ success: true, id: id });
+    }
+    return apiFetch('/admin/verifications/' + encodeURIComponent(id), { method: 'DELETE' }, adminToken)
+      .then(function (data) {
+        removeLocal();
+        return data;
+      });
+  }
+
   function subscribe(fn) {
     if (typeof fn !== 'function') return function () {};
     function onStorage(ev) {
@@ -254,6 +270,7 @@
     getByUser: getByUser,
     listAll: listAll,
     decide: decide,
+    removeRejected: removeRejected,
     subscribe: subscribe,
     getRemoteStatus: function () { return remoteStatus; }
   };
