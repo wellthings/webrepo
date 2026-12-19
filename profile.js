@@ -596,7 +596,7 @@
       submitting = false;
       el.save.textContent = 'Submit & Continue to Verification';
       refresh();
-      showProcessingStep(cardData, false);
+      document.dispatchEvent(new CustomEvent('ig:show-kyc', { detail: { card: cardData } }));
     }
 
     // Partner: coordinates are required; geocode the typed address if none was detected.
@@ -987,9 +987,11 @@
         var docsGrid = document.querySelector('.kyc-docs-grid');
         var overview = document.querySelector('.kyc-overview-box');
         var kycHead = document.querySelector('.kyc-step-head');
-        if (docsGrid) docsGrid.hidden = true;
-        if (overview) overview.hidden = true;
-        if (kycHead) kycHead.hidden = true;
+        var processingPage = $('step-processing');
+        var inProcessing = processingPage && !processingPage.hidden;
+        if (docsGrid) docsGrid.hidden = !!inProcessing;
+        if (overview) overview.hidden = !!inProcessing;
+        if (kycHead) kycHead.hidden = !!inProcessing;
         box.hidden = true;
         if (cont) cont.hidden = true;
         if (sparkles) sparkles.hidden = true;
@@ -1003,9 +1005,9 @@
       var docsGrid = document.querySelector('.kyc-docs-grid');
       var overview = document.querySelector('.kyc-overview-box');
       var kycHead = document.querySelector('.kyc-step-head');
-      if (docsGrid) docsGrid.hidden = true;
-      if (overview) overview.hidden = true;
-      if (kycHead) kycHead.hidden = true;
+      if (docsGrid) docsGrid.hidden = approval;
+      if (overview) overview.hidden = approval;
+      if (kycHead) kycHead.hidden = approval;
       if (reqBtn) reqBtn.hidden = true;
       box.hidden = false;
       box.className = 'kyc-status-card ' + st;
@@ -1015,6 +1017,10 @@
       }
 
       if (st === 'approved') {
+        var processingPage = $('step-processing');
+        var stepKyc = $('step-kyc');
+        if (processingPage) processingPage.hidden = true;
+        if (stepKyc) stepKyc.hidden = false;
         if (txt) {
           var displayName = (kycCardData && (kycCardData.business_name || kycCardData.full_name)) || rec.business_name || rec.full_name || 'Dost';
           txt.textContent = '';
@@ -1290,6 +1296,7 @@
 
       function goBackToBusiness(fromPop) {
         stopKycCamera();
+        if (FS && session) FS.save(session.uuid, { currentStep: 'business' }, session.phone);
         try { session = JSON.parse(sessionStorage.getItem('ig_session')); } catch (err) {}
         if (!session || !session.uuid) {
           document.dispatchEvent(new CustomEvent('ig:navigate-step', { detail: { step: 'role', fromPop: !!fromPop } }));
@@ -1369,9 +1376,8 @@
           window.IGKycStore.submitRequest(payload, session && session.accessToken)
             .then(function (saved) {
               kycBusy.submit = false;
+              showProcessingStep(kycCardData || (session && session.profile) || {}, false);
               applyKycRecordUI(saved);
-              var stBox = $('kyc-status-box');
-              if (stBox) stBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             })
             .catch(function (err) {
               kycBusy.submit = false;
@@ -1412,7 +1418,8 @@
         });
         setInterval(function () {
           var stepKyc = $('step-kyc');
-          if (stepKyc && !stepKyc.hidden && document.visibilityState === 'visible') {
+          var processingPage = $('step-processing');
+          if (stepKyc && ((!stepKyc.hidden) || (processingPage && !processingPage.hidden)) && document.visibilityState === 'visible') {
             syncUserKycRecord();
           }
         }, 6000);
@@ -1462,9 +1469,9 @@
       var overview = document.querySelector('.kyc-overview-box');
       var kycHead = document.querySelector('.kyc-step-head');
       var reqBtn = $('kyc-request-btn');
-      if (docsGrid) docsGrid.hidden = true;
-      if (overview) overview.hidden = true;
-      if (kycHead) kycHead.hidden = true;
+      if (docsGrid) docsGrid.hidden = approval;
+      if (overview) overview.hidden = approval;
+      if (kycHead) kycHead.hidden = approval;
       if (reqBtn) reqBtn.hidden = approval;
       stepKyc.hidden = false;
       syncUserKycRecord();
@@ -1493,6 +1500,8 @@
       }
       var page = $('step-processing');
       if (!page) { showKycStep(profile, fromPop); return; }
+      var stepKyc = $('step-kyc');
+      if (stepKyc) stepKyc.hidden = true;
       page.hidden = false;
       var loaderVideo = $('processing-video');
       if (loaderVideo) {
@@ -1501,7 +1510,6 @@
         if (playResult && playResult.catch) playResult.catch(function () {});
       }
       page.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      showKycStep(profile, true);
     }
 
     document.addEventListener('ig:show-kyc', function (ev) {
