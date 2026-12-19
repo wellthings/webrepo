@@ -968,6 +968,7 @@
       var cont = $('kyc-continue-btn');
       var reqBtn = $('kyc-request-btn');
       var sparkles = $('kyc-welcome-sparkles');
+      var waitingLoader = $('kyc-waiting-loader');
       if (!box) return;
       if (!rec) {
         box.hidden = true;
@@ -1002,6 +1003,7 @@
         if (isPending) {
           box.hidden = false;
           box.className = 'kyc-status-card pending kyc-waiting-screen';
+          if (waitingLoader) waitingLoader.hidden = false;
           if (pill) {
             pill.className = 'kyc-status-pill pending';
             pill.textContent = 'Awaiting Admin Approval';
@@ -1013,6 +1015,7 @@
           updateKycSubmitState();
           return;
         }
+        if (waitingLoader) waitingLoader.hidden = true;
         if (box.hidden) return;
         box.className = 'kyc-status-card ' + st;
         if (pill) {
@@ -1037,6 +1040,7 @@
       if (reqBtn) reqBtn.hidden = true;
       box.hidden = false;
       box.className = 'kyc-status-card ' + st;
+      if (waitingLoader) waitingLoader.hidden = true;
       if (pill) {
         pill.className = 'kyc-status-pill ' + st;
         pill.textContent = st === 'approved' ? 'Approved' : st === 'rejected' ? 'Rejected' : 'Pending Verification';
