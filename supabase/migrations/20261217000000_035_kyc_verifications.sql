@@ -46,6 +46,7 @@ CREATE TABLE IF NOT EXISTS kyc_verifications (
   meet_created_by VARCHAR(80) DEFAULT '',
   meet_created_at TIMESTAMPTZ,
   reference_number VARCHAR(80) DEFAULT '',
+  order_assign BOOLEAN NOT NULL DEFAULT FALSE,
   notification_message TEXT DEFAULT '',
   rejection_reason TEXT DEFAULT '',
   requested_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),

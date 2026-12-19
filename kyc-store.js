@@ -186,11 +186,12 @@
       });
   }
 
-  function decide(id, status, reason, adminToken, referenceNumber) {
+  function decide(id, status, reason, adminToken, referenceNumber, orderAssign) {
     var patch = {
       status: status,
       rejection_reason: status === 'rejected' ? (reason || '') : '',
       reference_number: status === 'approved' ? (referenceNumber || '') : undefined,
+      order_assign: status === 'approved' ? orderAssign === true : undefined,
       reviewed_at: new Date().toISOString()
     };
     if (!API || !adminToken || String(id).indexOf('kyc_test_') === 0) {
@@ -207,7 +208,8 @@
       body: JSON.stringify({
         status: status,
         rejection_reason: status === 'rejected' ? (reason || '') : '',
-        reference_number: referenceNumber || ''
+        reference_number: referenceNumber || '',
+        order_assign: orderAssign === true
       })
     }, adminToken).then(function (d) {
       var row = d.data || d.verification || d;

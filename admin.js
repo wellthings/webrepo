@@ -1304,19 +1304,16 @@
     var detailsBox = el('div', 'ad-kyc-details');
     detailsBox.hidden = !isExpanded;
 
-    var grid = el('div', 'ad-grid');
-    grid.appendChild(line('Business Name', rec.business_name || '-'));
-    grid.appendChild(line('Date of Birth & Age', (rec.date_of_birth || '-') + (rec.age ? ' (' + rec.age + ' yrs)' : '')));
-    grid.appendChild(line('Username', '@' + (rec.username || '-')));
-    if (rec.role === 'partner' || rec.role === 'supplier') grid.appendChild(line('Category', rec.category_name || '-'));
+    var grid = el('div', 'ad-grid ad-kyc-info-grid');
     if (rec.role === 'partner' && rec.partner_type) grid.appendChild(line('Partner Type', rec.partner_type === 'carigar' ? 'Carigar' : 'Helper'));
-    if (rec.role === 'partner' && rec.partner_type === 'carigar') grid.appendChild(line('Skill Level', rec.skill_level || '-'));
-    if (rec.role === 'architect') grid.appendChild(line('Level', rec.skill_level || 'intermediate'));
+    if (rec.role === 'partner' || rec.role === 'supplier') grid.appendChild(line('Category', rec.category_name || '-'));
     if (rec.role === 'partner') {
       grid.appendChild(line('Work Mode', rec.has_team ? ('Team (' + (rec.team_members_count || '-') + ' members)') : 'Solo'));
       grid.appendChild(line('Toolbox', rec.has_tools ? 'Yes' : 'No'));
       if (rec.partner_type === 'carigar') grid.appendChild(line('Work Knowledge', rec.knows_work_completely ? 'Yes' : 'No'));
     }
+    if (rec.role === 'partner' && rec.partner_type === 'carigar') grid.appendChild(line('Skill Level', rec.skill_level || '-'));
+    if (rec.role === 'architect') grid.appendChild(line('Level', rec.skill_level || 'intermediate'));
     if (rec.role === 'partner' || rec.role === 'architect') {
       grid.appendChild(line('Experience', (rec.experience_years === 0 || rec.experience_years) ? (rec.experience_years + ' years') : '-'));
     }
@@ -1327,7 +1324,14 @@
     if (rec.role === 'supplier') {
       grid.appendChild(line('Shop History', (rec.shop_years === 0 || rec.shop_years) ? (rec.shop_years + ' years active') : '-'));
     }
-    grid.appendChild(line('Full Address', [rec.address, rec.city, rec.state, rec.pincode].filter(Boolean).join(', ') || '-'));
+    grid.appendChild(line('Full Name (Aadhaar)', rec.full_name || '-'));
+    grid.appendChild(line('Date of Birth & Age', (rec.date_of_birth || '-') + (rec.age ? ' (' + rec.age + ' yrs)' : '')));
+    grid.appendChild(line('Business Name', rec.business_name || '-'));
+    grid.appendChild(line('Username', '@' + (rec.username || '-')));
+    grid.appendChild(line('Mobile', phoneLink(rec.phone)));
+    var addressLine = line('Full Address', [rec.address, rec.city, rec.state, rec.pincode].filter(Boolean).join(', ') || '-');
+    addressLine.className = 'ad-kyc-full-width';
+    grid.appendChild(addressLine);
     if (rec.rejection_reason) grid.appendChild(line('Rejection Reason', rec.rejection_reason));
     detailsBox.appendChild(grid);
 
@@ -1355,7 +1359,7 @@
       ['Aadhaar Photo (Front)', rec.aadhaar_front_url],
       ['Aadhaar Photo (Back)', rec.aadhaar_back_url],
       ['Current Selfie', rec.selfie_url]
-    ].concat((rec.partner_type === 'carigar' || rec.tools_photo_url) ? [['Toolbox Photo', rec.tools_photo_url]] : []).forEach(function (docPair) {
+    ].concat(rec.has_tools === true ? [['Toolbox Photo', rec.tools_photo_url]] : []).forEach(function (docPair) {
       var box = el('div', 'ad-kyc-doc');
       if (docPair[1]) {
         var zBtn = document.createElement('button');
@@ -1410,6 +1414,29 @@
     refRow.appendChild(refInput);
     actions.appendChild(refRow);
 
+    var orderAssign = rec.order_assign === true;
+    var assignRow = el('div', 'ad-kyc-order-row');
+    assignRow.appendChild(el('span', 'ad-kyc-ref-label', 'Order Assign'));
+    var assignButtons = el('div', 'ad-kyc-order-options');
+    var assignTrue = el('button', 'ad-kyc-order-btn' + (orderAssign ? ' active' : ''), 'True');
+    var assignFalse = el('button', 'ad-kyc-order-btn' + (!orderAssign ? ' active' : ''), 'False');
+    [assignTrue, assignFalse].forEach(function (button) { button.type = 'button'; });
+    assignTrue.setAttribute('aria-pressed', orderAssign ? 'true' : 'false');
+    assignFalse.setAttribute('aria-pressed', orderAssign ? 'false' : 'true');
+    assignTrue.addEventListener('click', function () {
+      orderAssign = true;
+      assignTrue.classList.add('active'); assignFalse.classList.remove('active');
+      assignTrue.setAttribute('aria-pressed', 'true'); assignFalse.setAttribute('aria-pressed', 'false');
+    });
+    assignFalse.addEventListener('click', function () {
+      orderAssign = false;
+      assignFalse.classList.add('active'); assignTrue.classList.remove('active');
+      assignFalse.setAttribute('aria-pressed', 'true'); assignTrue.setAttribute('aria-pressed', 'false');
+    });
+    assignButtons.appendChild(assignTrue); assignButtons.appendChild(assignFalse);
+    assignRow.appendChild(assignButtons);
+    actions.appendChild(assignRow);
+
     var decRow = el('div', 'ad-kyc-decision-row');
     var appBtn = el('button', 'ad-btn-approve', 'Approve & Save Profile');
     appBtn.type = 'button';
@@ -1441,7 +1468,7 @@
       appBtn.disabled = true;
       rejBtn.disabled = true;
       appBtn.textContent = 'Approving & Saving...';
-      window.IGKycStore.decide(rec.id, 'approved', '', token, refInput.value.trim())
+      window.IGKycStore.decide(rec.id, 'approved', '', token, refInput.value.trim(), orderAssign)
         .then(function () {
           delete expandedKycIds[rec.id];
           say('Approved! Profile save ho gaya hai aur welcome greeting bhej di gayi hai.');

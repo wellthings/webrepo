@@ -157,10 +157,17 @@
     .ad-img-panel img { max-width: 100%; max-height: 76vh; object-fit: contain; background: #0f172a; }
     .ad-kyc-details { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }
     .ad-kyc-details[hidden] { display: none; }
+    .ad-kyc-info-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 10px; }
+    .ad-kyc-info-grid > div { min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; background: #f8fafc; }
+    .ad-kyc-info-grid .ad-kyc-full-width { grid-column: 1 / -1; }
     .ad-kyc-ref-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .ad-kyc-ref-label { font-size: 0.8rem; font-weight: 800; color: var(--navy); }
     .ad-kyc-ref-input { flex: 1; min-width: 190px; min-height: 40px; padding: 8px 11px; border: 1.5px solid #cbd5e1; border-radius: 9px; background: #fff; font: inherit; font-size: 0.86rem; font-weight: 700; color: var(--navy); }
     .ad-kyc-ref-input:focus { outline: none; border-color: var(--navy); }
+    .ad-kyc-order-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border:1px solid var(--line); border-radius:9px; background:#f8fafc; }
+    .ad-kyc-order-options { display:flex; gap:8px; }
+    .ad-kyc-order-btn { min-width:76px; min-height:36px; padding:6px 12px; border:1.5px solid #cbd5e1; border-radius:8px; background:#fff; color:var(--navy); font:inherit; font-weight:800; cursor:pointer; }
+    .ad-kyc-order-btn.active { border-color:var(--navy); background:var(--navy); color:#fff; }
 
     body.ad.drawer-collapsed .ad-drawer { display: none; }
 
@@ -170,6 +177,11 @@
       body.ad.drawer-collapsed .ad-drawer { display: flex; }
       .ad-drawer-close { display: inline-flex; align-items: center; justify-content: center; }
       .ad-main { padding: 18px 14px 64px; }
+    }
+
+    @media (max-width: 560px) {
+      .ad-kyc-info-grid { grid-template-columns: minmax(0, 1fr); }
+      .ad-kyc-info-grid .ad-kyc-full-width { grid-column: auto; }
     }
   </style>
 </head>
@@ -355,8 +367,8 @@
   </div>
 
   <script src="config.js?v=20261207a"></script>
-  <script src="kyc-store.js?v=20261218a"></script>
+  <script src="kyc-store.js?v=20261219b"></script>
   <script src="pwa.js?v=20261207a"></script>
-  <script src="admin.js?v=20261219c"></script>
+  <script src="admin.js?v=20261219d"></script>
 </body>
 </html>
