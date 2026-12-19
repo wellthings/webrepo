@@ -1003,6 +1003,7 @@
         if (isPending) {
           box.hidden = false;
           box.className = 'kyc-status-card pending kyc-waiting-screen';
+          document.body.classList.add('kyc-waiting-active');
           if (waitingLoader) waitingLoader.hidden = false;
           if (pill) {
             pill.className = 'kyc-status-pill pending';
@@ -1015,6 +1016,7 @@
           updateKycSubmitState();
           return;
         }
+        document.body.classList.remove('kyc-waiting-active');
         if (waitingLoader) waitingLoader.hidden = true;
         if (box.hidden) return;
         box.className = 'kyc-status-card ' + st;
@@ -1040,6 +1042,7 @@
       if (reqBtn) reqBtn.hidden = true;
       box.hidden = false;
       box.className = 'kyc-status-card ' + st;
+      document.body.classList.remove('kyc-waiting-active');
       if (waitingLoader) waitingLoader.hidden = true;
       if (pill) {
         pill.className = 'kyc-status-pill ' + st;

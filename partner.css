@@ -237,7 +237,8 @@ body.pp.si-logging-in .pp-wrap > section:not(#step-si-login) { display: none; }
 .kyc-status-card.pending { border-color: #f59e0b; background: #fffbeb; }
 .kyc-status-card.approved { border-color: #16a34a; background: #f0fdf4; }
 .kyc-status-card.rejected { border-color: #dc2626; background: #fef2f2; }
-.kyc-waiting-screen { min-height:calc(100vh - 120px); align-content:stretch; grid-template-rows:auto 1fr auto; justify-items:center; gap:10px; padding:16px 0; background:transparent !important; border:0 !important; box-shadow:none !important; }
+.kyc-waiting-screen { position:fixed; inset:0; z-index:1000; width:100vw; height:100vh; min-height:100vh; margin:0; padding:24px max(18px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); box-sizing:border-box; align-content:stretch; grid-template-rows:auto 1fr auto; justify-items:center; gap:10px; border-radius:0; background:#fff !important; box-shadow:none !important; }
+.kyc-waiting-screen[hidden] { display:none; }
 .kyc-waiting-screen .kyc-status-head { width:100%; justify-content:center; }
 .kyc-waiting-screen .kyc-status-pill { font-size:1rem; padding:9px 18px; }
 .kyc-waiting-loader { width:min(66vw, 290px); aspect-ratio:1; align-self:center; position:relative; display:grid; place-items:center; }
