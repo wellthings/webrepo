@@ -10,6 +10,7 @@
     'si-login': 0,
     signup: 1,
     business: 2,
+    processing: 3,
     kyc: 3,
     card: 4
   };

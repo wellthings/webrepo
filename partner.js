@@ -353,7 +353,7 @@
       kycP.then(function (rec) {
         var st = (rec && rec.status) || mergedProfile.kyc_status || '';
         var hashStep = FS ? FS.getStepFromHash(location.hash) : 'role';
-        var desired = (hashStep === 'business' || hashStep === 'kyc' || hashStep === 'card')
+        var desired = (hashStep === 'business' || hashStep === 'processing' || hashStep === 'kyc' || hashStep === 'card')
           ? hashStep
           : ((savedFlow && savedFlow.currentStep) || '');
 
@@ -375,6 +375,8 @@
           var card = Object.assign({}, mergedProfile, rec || {});
           if (desired === 'business') {
             document.dispatchEvent(new CustomEvent('ig:navigate-step', { detail: { step: 'business', fromPop: true } }));
+          } else if (desired === 'processing' || (savedFlow && savedFlow.currentStep === 'processing')) {
+            document.dispatchEvent(new CustomEvent('ig:navigate-step', { detail: { step: 'processing', fromPop: true } }));
           } else {
             document.dispatchEvent(new CustomEvent('ig:show-kyc', { detail: { card: card, fromPop: true } }));
           }

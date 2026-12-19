@@ -13,7 +13,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Interagood">
   <link rel="stylesheet" href="style.css?v=20261106-g">
-  <link rel="stylesheet" href="partner.css?v=20261219c">
+  <link rel="stylesheet" href="partner.css?v=20261219d">
 </head>
 <body class="pp">
   <header class="pp-header">
@@ -188,6 +188,14 @@
           <button type="submit" class="btn create-btn" id="biz-save" disabled>Submit &amp; Continue to Verification</button>
           <p class="form-error" id="biz-error" role="alert" hidden></p>
         </form>
+      </section>
+
+      <section id="step-processing" class="signup-card pp-processing" hidden aria-live="polite" aria-labelledby="processing-title">
+        <div class="processing-animation" aria-hidden="true">
+          <div class="processing-orbit"></div>
+          <div class="processing-core"><span class="processing-hand processing-hand-left">☞</span><span class="processing-hand processing-hand-right">☜</span><span class="processing-heart">♥</span></div>
+        </div>
+        <h2 id="processing-title">YOUR PROFILE UNDER PROCESS PLEASE WAIT</h2>
       </section>
 
       <section id="step-kyc" class="signup-card" hidden aria-labelledby="kyc-step-title">
@@ -380,9 +388,9 @@
 
   <script src="config.js?v=20261208a"></script>
   <script src="kyc-store.js?v=20261218a"></script>
-  <script src="flow-state.js?v=20261218a"></script>
-  <script src="partner.js?v=20261218d"></script>
-  <script src="profile.js?v=20261219c"></script>
+  <script src="flow-state.js?v=20261219a"></script>
+  <script src="partner.js?v=20261219a"></script>
+  <script src="profile.js?v=20261219e"></script>
   <script src="user-login.js?v=20261218c"></script>
   <script src="pwa.js?v=20261207a"></script>
 </body>

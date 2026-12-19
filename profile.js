@@ -592,11 +592,11 @@
       }
 
       var cardData = buildCardDataFromForm(ageCheck);
-      saveDraftNow(true, 'kyc', 3, cardData);
+      saveDraftNow(true, 'processing', 3, cardData);
       submitting = false;
       el.save.textContent = 'Submit & Continue to Verification';
       refresh();
-      showKycStep(cardData, false);
+      showProcessingStep(cardData, false);
     }
 
     // Partner: coordinates are required; geocode the typed address if none was detected.
@@ -701,7 +701,7 @@
   }
 
   function hideAllOnboardingSteps() {
-    ['step-role', 'step-login', 'step-si-login', 'step-signup', 'step-done', 'step-business', 'step-kyc', 'step-notready', 'step-restricted', 'step-card', 'step-download'].forEach(function (id) {
+    ['step-role', 'step-login', 'step-si-login', 'step-signup', 'step-done', 'step-business', 'step-processing', 'step-kyc', 'step-notready', 'step-restricted', 'step-card', 'step-download'].forEach(function (id) {
       var n = $(id);
       if (n) n.hidden = true;
     });
@@ -1438,6 +1438,37 @@
       stepKyc.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
+    function showProcessingStep(card, fromPop) {
+      try { session = JSON.parse(sessionStorage.getItem('ig_session')); } catch (err) {}
+      if (!session || !session.uuid) {
+        document.dispatchEvent(new CustomEvent('ig:navigate-step', { detail: { step: 'role', fromPop: true } }));
+        return;
+      }
+      var profile = card || session.profile || {};
+      role = profile.role || role || session.role || 'partner';
+      hideAllOnboardingSteps();
+      if (FS) {
+        FS.save(session.uuid, {
+          role: role,
+          phone: session.phone || profile.phone || '',
+          profileSubmitted: true,
+          maxStep: 3,
+          currentStep: 'processing',
+          profile: profile
+        }, session.phone || profile.phone);
+        if (!fromPop) FS.pushRoute('processing');
+      }
+      var page = $('step-processing');
+      if (!page) { showKycStep(profile, fromPop); return; }
+      page.hidden = false;
+      page.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      window.setTimeout(function () {
+        var current = FS ? FS.load(session.uuid, session.phone) : null;
+        if (current && current.currentStep !== 'processing') return;
+        showKycStep(profile, false);
+      }, 2600);
+    }
+
     document.addEventListener('ig:show-kyc', function (ev) {
       try { session = JSON.parse(sessionStorage.getItem('ig_session')); } catch (err) {}
       if (!session) return;
@@ -1488,7 +1519,7 @@
   document.addEventListener('ig:navigate-step', function (ev) {
     var d = (ev && ev.detail) || {};
     var st = d.step;
-    if (st !== 'business' && st !== 'kyc' && st !== 'card') return;
+    if (st !== 'business' && st !== 'processing' && st !== 'kyc' && st !== 'card') return;
     try { session = JSON.parse(sessionStorage.getItem('ig_session')); } catch (err) { session = null; }
     if (!session || !session.uuid) {
       document.dispatchEvent(new CustomEvent('ig:navigate-step', { detail: { step: 'role', fromPop: true } }));
@@ -1508,6 +1539,12 @@
         return;
       }
       showKycStep(merged, !!d.fromPop);
+      return;
+    }
+    if (st === 'processing') {
+      var hasProfile = !!((saved && saved.profileSubmitted) || merged.business_name || merged.full_name);
+      if (!hasProfile) { openBusinessStep(true); return; }
+      showProcessingStep(merged, !!d.fromPop);
       return;
     }
     if (st === 'card') {
