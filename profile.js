@@ -1002,7 +1002,7 @@
         var statusText = $('kyc-status-text');
         if (statusText) statusText.textContent = '';
         var pill = $('kyc-status-pill');
-        if (pill) pill.textContent = st === 'rejected' ? 'Resubmission Needed' : 'Awaiting Admin Approval';
+        if (pill) pill.textContent = st === 'rejected' ? 'Resubmission Needed' : 'Verification In Progress';
         if (reqBtn) reqBtn.hidden = isPending;
         if (isPending) {
           box.hidden = false;
@@ -1011,7 +1011,7 @@
           if (waitingLoader) waitingLoader.hidden = false;
           if (pill) {
             pill.className = 'kyc-status-pill pending';
-            pill.textContent = 'Awaiting Admin Approval';
+            pill.textContent = 'Verification In Progress';
           }
           if (txt) {
             txt.textContent = 'YOUR PROFILE UNDER PROCESS PLEASE WAIT';
@@ -1026,7 +1026,7 @@
         box.className = 'kyc-status-card ' + st;
         if (pill) {
           pill.className = 'kyc-status-pill ' + st;
-          pill.textContent = isPending ? 'Awaiting Admin Approval' : 'Resubmission Needed';
+          pill.textContent = isPending ? 'Verification In Progress' : 'Resubmission Needed';
         }
         if (txt && st === 'pending') {
           txt.textContent = 'YOUR PROFILE IS UNDER PROCESS. PLEASE WAIT WHILE WE VERIFY YOUR DETAILS.';
