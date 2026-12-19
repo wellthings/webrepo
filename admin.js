@@ -1303,12 +1303,16 @@
     grid.appendChild(line('Date of Birth & Age', (rec.date_of_birth || '-') + (rec.age ? ' (' + rec.age + ' yrs)' : '')));
     grid.appendChild(line('Username', '@' + (rec.username || '-')));
     if (rec.role === 'partner' || rec.role === 'supplier') grid.appendChild(line('Category', rec.category_name || '-'));
-    if (rec.role === 'partner' || rec.role === 'architect') grid.appendChild(line('Level', rec.skill_level || 'intermediate'));
+    if (rec.role === 'partner' && rec.partner_type) grid.appendChild(line('Partner Type', rec.partner_type === 'carigar' ? 'Carigar' : 'Helper'));
+    if (rec.role === 'partner' && rec.partner_type === 'carigar') grid.appendChild(line('Skill Level', rec.skill_level || '-'));
+    if (rec.role === 'architect') grid.appendChild(line('Level', rec.skill_level || 'intermediate'));
     if (rec.role === 'partner') {
       grid.appendChild(line('Work Mode', rec.has_team ? ('Team (' + (rec.team_members_count || '-') + ' members)') : 'Solo'));
     }
-    if (rec.role === 'architect') {
+    if (rec.role === 'partner' || rec.role === 'architect') {
       grid.appendChild(line('Experience', (rec.experience_years === 0 || rec.experience_years) ? (rec.experience_years + ' years') : '-'));
+    }
+    if (rec.role === 'architect') {
       grid.appendChild(line('Courses', rec.courses_completed || '-'));
       grid.appendChild(line('Design Software', rec.design_software || '-'));
     }
