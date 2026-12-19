@@ -968,6 +968,7 @@
       var cont = $('kyc-continue-btn');
       var reqBtn = $('kyc-request-btn');
       var sparkles = $('kyc-welcome-sparkles');
+      var processing = $('kyc-processing');
       if (!box) return;
       if (!rec) {
         box.hidden = true;
@@ -983,6 +984,31 @@
 
       var st = rec.status || 'pending';
       kycCurrentStatus = st;
+      if (processing) processing.hidden = false;
+      if (st !== 'approved') {
+        var docsGrid = document.querySelector('.kyc-docs-grid');
+        var overview = document.querySelector('.kyc-overview-box');
+        var kycHead = document.querySelector('.kyc-step-head');
+        if (docsGrid) docsGrid.hidden = true;
+        if (overview) overview.hidden = true;
+        if (kycHead) kycHead.hidden = true;
+        box.hidden = true;
+        if (cont) cont.hidden = true;
+        if (sparkles) sparkles.hidden = true;
+        var statusText = $('kyc-status-text');
+        if (statusText) statusText.textContent = '';
+        var pill = $('kyc-status-pill');
+        if (pill) pill.textContent = st === 'rejected' ? 'Resubmission Needed' : 'Awaiting Admin Approval';
+        if (reqBtn) reqBtn.hidden = true;
+        return;
+      }
+      var docsGrid = document.querySelector('.kyc-docs-grid');
+      var overview = document.querySelector('.kyc-overview-box');
+      var kycHead = document.querySelector('.kyc-step-head');
+      if (docsGrid) docsGrid.hidden = true;
+      if (overview) overview.hidden = true;
+      if (kycHead) kycHead.hidden = true;
+      if (reqBtn) reqBtn.hidden = true;
       box.hidden = false;
       box.className = 'kyc-status-card ' + st;
       if (pill) {
@@ -1433,6 +1459,17 @@
       }
 
       renderKycOverview(kycCardData);
+      var processing = $('kyc-processing');
+      var approval = kycCurrentStatus === 'approved' || kycCardData.kyc_status === 'approved';
+      var docsGrid = document.querySelector('.kyc-docs-grid');
+      var overview = document.querySelector('.kyc-overview-box');
+      var kycHead = document.querySelector('.kyc-step-head');
+      var reqBtn = $('kyc-request-btn');
+      if (processing) processing.hidden = false;
+      if (docsGrid) docsGrid.hidden = true;
+      if (overview) overview.hidden = true;
+      if (kycHead) kycHead.hidden = true;
+      if (reqBtn) reqBtn.hidden = approval;
       stepKyc.hidden = false;
       syncUserKycRecord();
       stepKyc.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1460,13 +1497,8 @@
       }
       var page = $('step-processing');
       if (!page) { showKycStep(profile, fromPop); return; }
-      page.hidden = false;
-      page.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      window.setTimeout(function () {
-        var current = FS ? FS.load(session.uuid, session.phone) : null;
-        if (current && current.currentStep !== 'processing') return;
-        showKycStep(profile, false);
-      }, 2600);
+      page.hidden = true;
+      showKycStep(profile, fromPop);
     }
 
     document.addEventListener('ig:show-kyc', function (ev) {
