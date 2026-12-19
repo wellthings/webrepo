@@ -1246,6 +1246,7 @@
   // ---- Admin Document Verification (Request & Reject tabs, Extend Details, Photo Zoom, Reference Number, Approve/Reject) ----
   var kycSubSection = 'request'; // 'request' | 'reject'
   var expandedKycIds = {};
+  var renderedVerificationSignature = '';
   var imgModal = $('ad-img-modal');
   var imgFull = $('ad-img-full');
   var imgTitle = $('ad-img-title');
@@ -1472,7 +1473,7 @@
         .then(function () {
           delete expandedKycIds[rec.id];
           say('Approved! Profile save ho gaya hai aur welcome greeting bhej di gayi hai.');
-          load('verification');
+          load('verification', true);
           refreshDrawerCounts();
         })
         .catch(function (err) {
@@ -1491,7 +1492,7 @@
         window.IGKycStore.decide(rec.id, 'pending', '', token)
           .then(function () {
             say('Record restored to Verification -> Request.');
-            load('verification');
+            load('verification', true);
             refreshDrawerCounts();
           })
           .catch(function (err) {
@@ -1517,7 +1518,7 @@
           .then(function () {
             delete expandedKycIds[rec.id];
             say('Rejected! Record Verification -> Reject section me move ho gaya hai.');
-            load('verification');
+            load('verification', true);
             refreshDrawerCounts();
           })
           .catch(function (err) {
@@ -1532,10 +1533,30 @@
     return card;
   }
 
-  function renderVerificationSection(rows) {
+  function renderVerificationSection(rows, forceRender) {
     if (!stageEl) return;
-    stageEl.textContent = '';
     var allRows = Array.isArray(rows) ? rows : [];
+    var signatureRows = allRows.map(function (row) {
+      var stable = Object.assign({}, row);
+      ['aadhaar_front_url', 'aadhaar_back_url', 'selfie_url', 'tools_photo_url'].forEach(function (key) {
+        if (stable[key]) stable[key] = String(stable[key]).split('?')[0];
+      });
+      return stable;
+    });
+    var signature = kycSubSection + ':' + JSON.stringify(signatureRows);
+    if (!forceRender && signature === renderedVerificationSignature) {
+      var unchangedPending = allRows.filter(function (r) { return (r.status || 'pending') === 'pending'; }).length;
+      var unchangedVisible = kycSubSection === 'reject'
+        ? allRows.filter(function (r) { return r.status === 'rejected'; }).length
+        : unchangedPending;
+      setCount('cnt-verification', unchangedPending);
+      say(unchangedVisible + ' verification ' + (kycSubSection === 'reject' ? 'rejected' : 'pending') + ' record(s).');
+      return;
+    }
+    var activeEl = document.activeElement;
+    if (!forceRender && stageEl.contains(activeEl) && activeEl && /^(INPUT|TEXTAREA|BUTTON)$/.test(activeEl.tagName)) return;
+    renderedVerificationSignature = signature;
+    stageEl.textContent = '';
     var reqRows = allRows.filter(function (r) { return (r.status || 'pending') === 'pending'; });
     var rejRows = allRows.filter(function (r) { return r.status === 'rejected'; });
     reqRows.sort(function (a, b) {
@@ -1549,7 +1570,7 @@
       tBtn.type = 'button';
       tBtn.addEventListener('click', function () {
         kycSubSection = pair[0];
-        renderVerificationSection(allRows);
+        renderVerificationSection(allRows, true);
       });
       tabs.appendChild(tBtn);
     });
@@ -1571,8 +1592,8 @@
     say(list.length + ' verification ' + (kycSubSection === 'reject' ? 'rejected' : 'pending') + ' record(s).');
   }
 
-  function load(section) {
-    say('Loading...');
+  function load(section, forceRender, silent) {
+    if (!silent) say('Loading...');
     if (section === 'busy') {
       return api('/admin/users?busy=true')
         .then(function (d) {
@@ -1642,7 +1663,7 @@
       }
       return window.IGKycStore.listAll(token)
         .then(function (rows) {
-          renderVerificationSection(rows);
+          renderVerificationSection(rows, !!forceRender);
         })
         .catch(function (e) { say((e && e.message) || 'Could not load verifications.', true); });
     }
@@ -1699,7 +1720,7 @@
     window.IGKycStore.subscribe(function () {
       refreshDrawerCounts();
       if (currentSection === 'verification') {
-        load('verification');
+        load('verification', false, true);
       }
     });
     setInterval(function () {
@@ -1708,7 +1729,7 @@
       if (currentSection === 'verification') {
         var activeEl = document.activeElement;
         var typingInCard = activeEl && stageEl && stageEl.contains(activeEl) && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA');
-        if (!typingInCard) load('verification');
+        if (!typingInCard) load('verification', false, true);
       }
     }, 8000);
   }

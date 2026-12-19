@@ -23,6 +23,10 @@
     notifyListeners();
   }
 
+  function cacheAllLocal(list) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list || [])); } catch (e) {}
+  }
+
   function notifyListeners() {
     if (bc) {
       try { bc.postMessage({ type: 'kyc_updated', at: Date.now() }); } catch (e) {}
@@ -42,8 +46,10 @@
       return false;
     });
     if (idx >= 0) {
+      var previous = JSON.stringify(list[idx]);
       list[idx] = Object.assign({}, list[idx], rec);
       rec = list[idx];
+      if (JSON.stringify(rec) === previous) return rec;
     } else {
       list.push(rec);
     }
@@ -174,7 +180,7 @@
       .then(function (d) {
         var rows = Array.isArray(d) ? d : (d.data || d.verifications || []);
         if (Array.isArray(rows)) {
-          writeAllLocal(rows);
+          cacheAllLocal(rows);
           return rows;
         }
         return readAllLocal();
