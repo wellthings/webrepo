@@ -1010,6 +1010,20 @@
         var pill = $('kyc-status-pill');
         if (pill) pill.textContent = st === 'rejected' ? 'Resubmission Needed' : 'Awaiting Admin Approval';
         if (reqBtn) reqBtn.hidden = isPending;
+        if (isPending) {
+          box.hidden = false;
+          box.className = 'kyc-status-card pending kyc-waiting-screen';
+          if (pill) {
+            pill.className = 'kyc-status-pill pending';
+            pill.textContent = 'Awaiting Admin Approval';
+          }
+          if (txt) {
+            txt.textContent = 'YOUR PROFILE UNDER PROCESS PLEASE WAIT';
+            txt.className = 'kyc-waiting-message';
+          }
+          updateKycSubmitState();
+          return;
+        }
         if (box.hidden) return;
         box.className = 'kyc-status-card ' + st;
         if (pill) {
